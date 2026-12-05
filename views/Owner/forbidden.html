@@ -1,0 +1,12 @@
+{% extends 'Owner/base.html' %}
+
+{% block title %}Không có quyền | No Name{% endblock %}
+
+{% block owner_content %}
+    <section class="owner-card owner-empty">
+        <p class="eyebrow">403 · Truy cập bị từ chối</p>
+        <h1>Tính năng chỉ dành cho Chủ cửa hàng</h1>
+        <p>Tài khoản hiện tại không có quyền truy cập khu vực Owner.</p>
+        <a class="owner-button owner-button--primary" href="{% url 'dashboard' %}">Quay lại trang của tôi</a>
+    </section>
+{% endblock %}

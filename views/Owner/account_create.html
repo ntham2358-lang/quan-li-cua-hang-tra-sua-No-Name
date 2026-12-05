@@ -1,0 +1,41 @@
+{% extends 'Owner/base.html' %}
+
+{% block title %}Tạo tài khoản nhân viên | No Name{% endblock %}
+
+{% block owner_content %}
+    <section class="owner-page-heading">
+        <div>
+            <p class="eyebrow">QUẢN LÝ NHÂN SỰ</p>
+            <h1>Tạo tài khoản nhân viên</h1>
+            <p class="owner-subtitle">Tạo thông tin đăng nhập và gán vai trò cho nhân viên cửa hàng.</p>
+        </div>
+    </section>
+
+    <section class="owner-card owner-account-card">
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+                <div class="owner-form-errors" role="alert">
+                    {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+                </div>
+            {% endif %}
+            <div class="owner-account-grid">
+                {% for field in form %}
+                    <div class="owner-field{% if field.errors %} owner-field--invalid{% endif %}">
+                        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.help_text %}<span class="owner-field__help">{{ field.help_text }}</span>{% endif %}
+                        {% for error in field.errors %}<span class="owner-field__error" role="alert">{{ error }}</span>{% endfor %}
+                    </div>
+                {% endfor %}
+            </div>
+            <div class="owner-account-note">
+                Bạn đang tạo tài khoản với quyền Owner. Chỉ cấp vai trò Chủ cửa hàng cho người được ủy quyền.
+            </div>
+            <div class="owner-form-actions owner-form-actions--account">
+                <a class="owner-button owner-button--secondary" href="{% url 'owner-dashboard' %}">Hủy</a>
+                <button class="owner-button owner-button--primary" type="submit">Tạo tài khoản</button>
+            </div>
+        </form>
+    </section>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends 'Owner/base.html' %}
+
+{% block title %}Phê duyệt yêu cầu | No Name Milk Tea{% endblock %}
+
+{% block owner_content %}
+    <section class="owner-page-heading">
+        <div>
+            <p class="eyebrow">OWNER · QUYẾT ĐỊNH</p>
+            <h1>Phê duyệt yêu cầu</h1>
+            <p class="owner-subtitle">Chỉ Chủ cửa hàng được phép duyệt hoặc từ chối các yêu cầu này.</p>
+        </div>
+        <span class="owner-count-pill">{{ approvals|length }} yêu cầu</span>
+    </section>
+
+    {% if approvals %}
+        <section class="owner-approval-list">
+            {% for item in approvals %}
+                <article class="owner-card owner-approval-card">
+                    <div class="owner-approval-card__top">
+                        <div>
+                            <span class="owner-status owner-status--pending">Chờ duyệt</span>
+                            <h2>{{ item.request_type }}{% if item.reference_id %} · #{{ item.reference_id }}{% endif %}</h2>
+                        </div>
+                        <time datetime="{{ item.created_at|date:'c' }}">{{ item.created_at|date:'d/m/Y H:i' }}</time>
+                    </div>
+                    <p class="owner-approval-card__content">{{ item.content }}</p>
+                    <p class="owner-request__by">Gửi bởi {{ item.requester_name }}</p>
+                    <form class="owner-decision-form" method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="request_id" value="{{ item.request_id }}">
+                        <div class="owner-field owner-field--note">
+                            <label for="note-{{ item.request_id }}">Ghi chú quyết định <span>(không bắt buộc)</span></label>
+                            <textarea id="note-{{ item.request_id }}" name="resolution_note" rows="2" maxlength="1000" placeholder="Thêm lý do hoặc lưu ý cho quyết định"></textarea>
+                        </div>
+                        <div class="owner-form-actions">
+                            <button class="owner-button owner-button--danger" type="submit" name="decision" value="reject" onclick="return confirm('Bạn chắc chắn muốn từ chối yêu cầu này?')">Từ chối</button>
+                            <button class="owner-button owner-button--primary" type="submit" name="decision" value="approve" onclick="return confirm('Bạn chắc chắn muốn duyệt yêu cầu này?')">Duyệt yêu cầu</button>
+                        </div>
+                    </form>
+                </article>
+            {% endfor %}
+        </section>
+    {% else %}
+        <section class="owner-card owner-empty">
+            <span class="owner-empty__mark" aria-hidden="true">✓</span>
+            <h2>Đã xử lý hết yêu cầu</h2>
+            <p>Hiện không có yêu cầu nào đang chờ quyết định.</p>
+        </section>
+    {% endif %}
+{% endblock %}

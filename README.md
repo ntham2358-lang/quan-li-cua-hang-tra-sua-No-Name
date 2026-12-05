@@ -27,9 +27,8 @@ Mở Terminal tại thư mục dự án, kích hoạt môi trường ảo:
 Cài đặt các thư viện:
 
 ```powershell
-pip install django
-pip install "psycopg[binary]"
-pip install python-dotenv
+python -m pip install -r requirements.txt
+python -m pip install "psycopg[binary]" python-dotenv
 ```
 
 ## 3. Tạo file .env
@@ -148,3 +147,37 @@ python manage.py runserver
 Truy cập website:
 
 http://127.0.0.1:8000/
+
+## 10. Đăng nhập và phân quyền nhân viên
+
+Hệ thống dùng các vai trò `Owner`, `Manager`, `Order`, `Cashier` và `Barista`.
+Nhân viên không tự đăng ký; Owner hoặc Manager cấp tài khoản tại
+`/accounts/create/`. Manager không thể cấp vai trò Owner.
+
+Lần đầu sử dụng, sau khi đã khởi tạo các bảng và dữ liệu vai trò từ
+`no_name_shop_postgresql.sql`, tạo tài khoản Owner đầu tiên từ terminal:
+
+```powershell
+python manage.py create_initial_owner
+```
+
+Lệnh sẽ yêu cầu thông tin nhân viên và mật khẩu, chỉ tạo Owner nếu cơ sở dữ liệu
+chưa có tài khoản Owner. Sau đó đăng nhập tại http://127.0.0.1:8000/login/.
+Các phiên đăng nhập hết hạn sau 30 phút không hoạt động; đổi vai trò sẽ yêu cầu
+đăng nhập lại.
+
+## 11. Khu vực Chủ cửa hàng (Owner)
+
+Sau khi đăng nhập bằng tài khoản Owner, hệ thống mở dashboard giám sát tại
+`/owner/`. Sidebar Owner gồm:
+
+- `/owner/`: doanh thu thuần trong ngày, số đơn đã thanh toán, biểu đồ 7 ngày,
+  yêu cầu chờ duyệt và quyết định gần đây.
+- `/owner/reports/`: lọc doanh thu theo khoảng ngày và phương thức thanh toán.
+- `/owner/approvals/`: duyệt hoặc từ chối yêu cầu; mỗi quyết định được ghi vào
+  `audit_logs` trong cùng transaction với việc cập nhật yêu cầu.
+- `/owner/decisions/`: lịch sử yêu cầu đã được xử lý.
+
+Các trang Owner được bảo vệ ở backend và chỉ tài khoản có role `Owner` mới truy cập.
+Schema hiện chưa quy định cách tính giá vốn/lợi nhuận, nên dashboard không hiển thị
+lợi nhuận ước tính để tránh đưa ra số liệu không có căn cứ.

@@ -1,0 +1,32 @@
+{% extends 'login/base.html' %}
+
+{% block title %}Tổng quan | No Name{% endblock %}
+
+{% block content %}
+<section class="dashboard">
+    <p class="eyebrow">Không gian làm việc</p>
+    <h1>{{ workspace_title }}</h1>
+    <p>Xin chào, {{ account.full_name }}</p>
+    <p class="muted">{{ account.role_name }} · {{ role_description }}</p>
+
+    <div class="dashboard-grid">
+        <section class="panel">
+            <h2>Quyền truy cập</h2>
+            <ul class="permission-list">
+                {% for permission in permissions %}
+                    <li>{{ permission }}</li>
+                {% empty %}
+                    <li>Chưa có quyền nào được cấu hình.</li>
+                {% endfor %}
+            </ul>
+        </section>
+        {% if can_manage_accounts %}
+            <section class="panel">
+                <h2>Tài khoản nhân viên</h2>
+                <p class="muted">Quản lý việc cấp tài khoản cho nhân viên.</p>
+                <a class="button button--primary" href="{% url 'account-create' %}">Tạo tài khoản</a>
+            </section>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

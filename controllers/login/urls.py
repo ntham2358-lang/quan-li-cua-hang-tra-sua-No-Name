@@ -1,0 +1,27 @@
+from django.urls import include, path
+
+from controllers.Owner.urls import urlpatterns as owner_urlpatterns
+from .createAccount.create_account_controller import account_create_view
+from .login.login_controller import (
+    dashboard_view,
+    login_view,
+    workspace_view,
+)
+from .logout.logout_controller import logout_view
+
+urlpatterns = [
+    path('', dashboard_view, name='dashboard'),
+    path('owner/', include(owner_urlpatterns)),
+    path('login/', login_view, name='login'),
+    path('logout/', logout_view, name='logout'),
+    path(
+        'workspaces/<slug:role_slug>/',
+        workspace_view,
+        name='role-workspace',
+    ),
+    path(
+        'accounts/create/',
+        account_create_view,
+        name='account-create',
+    ),
+]

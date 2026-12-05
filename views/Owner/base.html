@@ -1,0 +1,84 @@
+{% load static %}
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7f8f6">
+    <title>{% block title %}Owner | No Name Milk Tea{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/owner.css' %}?v=20261205-green">
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="owner-app">
+    <aside class="owner-sidebar">
+        <a class="owner-brand" href="{% url 'owner-dashboard' %}">
+            <span class="owner-brand__mark" aria-hidden="true">N</span>
+            <span>No Name <small>Milk Tea</small></span>
+        </a>
+        <p class="owner-sidebar__label">TỔNG QUAN</p>
+        <nav class="owner-nav" aria-label="Điều hướng Owner">
+            <a class="owner-nav__link {% if active_section == 'dashboard' %}is-active{% endif %}" href="{% url 'owner-dashboard' %}">
+                <span class="owner-nav__icon" aria-hidden="true">01</span>
+                <span>Tổng quan</span>
+            </a>
+            <a class="owner-nav__link {% if active_section == 'reports' %}is-active{% endif %}" href="{% url 'owner-reports' %}">
+                <span class="owner-nav__icon" aria-hidden="true">02</span>
+                <span>Báo cáo doanh thu</span>
+            </a>
+            <a class="owner-nav__link {% if active_section == 'approvals' %}is-active{% endif %}" href="{% url 'owner-approvals' %}">
+                <span class="owner-nav__icon" aria-hidden="true">03</span>
+                <span>Phê duyệt</span>
+                {% if dashboard.pending_count %}<span class="owner-nav__count">{{ dashboard.pending_count }}</span>{% endif %}
+            </a>
+            <a class="owner-nav__link {% if active_section == 'history' %}is-active{% endif %}" href="{% url 'owner-decision-history' %}">
+                <span class="owner-nav__icon" aria-hidden="true">04</span>
+                <span>Lịch sử quyết định</span>
+            </a>
+            <a class="owner-nav__link {% if active_section == 'accounts' %}is-active{% endif %}" href="{% url 'account-create' %}">
+                <span class="owner-nav__icon" aria-hidden="true">05</span>
+                <span>Tài khoản nhân viên</span>
+            </a>
+        </nav>
+        <div class="owner-sidebar__bottom">
+            <div class="owner-user">
+                <span class="owner-user__avatar" aria-hidden="true">{{ account.full_name|first|upper }}</span>
+                <span class="owner-user__details">
+                    <strong>{{ account.full_name }}</strong>
+                    <small>Chủ cửa hàng</small>
+                </span>
+            </div>
+            <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button class="owner-logout" type="submit">Đăng xuất</button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="owner-main">
+        <header class="owner-topbar">
+            <div>
+                <p class="owner-topbar__crumb">No Name Milk Tea <span>/</span> Owner</p>
+                <p class="owner-topbar__welcome">Xin chào, <strong>{{ account.full_name }}</strong></p>
+            </div>
+            <div class="owner-topbar__actions">
+                <span class="owner-role-pill">OWNER</span>
+                <form class="owner-topbar__logout-form" method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button class="owner-topbar__logout" type="submit">Đăng xuất</button>
+                </form>
+            </div>
+        </header>
+        {% if messages %}
+            <div class="owner-messages" aria-live="polite">
+                {% for message in messages %}
+                    <p class="owner-message owner-message--{{ message.tags }}">{{ message }}</p>
+                {% endfor %}
+            </div>
+        {% endif %}
+        <div class="owner-content">
+            {% block owner_content %}{% endblock %}
+        </div>
+        <footer class="owner-footer">No Name Milk Tea · Trang quản trị Chủ cửa hàng</footer>
+    </main>
+</body>
+</html>

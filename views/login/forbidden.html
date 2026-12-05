@@ -1,0 +1,12 @@
+{% extends 'login/base.html' %}
+
+{% block title %}Không có quyền | No Name{% endblock %}
+
+{% block content %}
+<section class="auth-card">
+    <p class="eyebrow">403 · Truy cập bị từ chối</p>
+    <h1>Bạn không có quyền truy cập</h1>
+    <p class="muted">Vai trò hiện tại không được phép thực hiện thao tác này.</p>
+    <a class="button button--primary" href="{% url 'dashboard' %}">Về tổng quan</a>
+</section>
+{% endblock %}

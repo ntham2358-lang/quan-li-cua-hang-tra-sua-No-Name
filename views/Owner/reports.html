@@ -1,0 +1,83 @@
+{% extends 'Owner/base.html' %}
+
+{% block title %}Báo cáo doanh thu | No Name Milk Tea{% endblock %}
+
+{% block owner_content %}
+    <section class="owner-page-heading">
+        <div>
+            <p class="eyebrow">GIÁM SÁT KINH DOANH</p>
+            <h1>Báo cáo doanh thu</h1>
+            <p class="owner-subtitle">Lọc đơn thanh toán thành công theo ngày và phương thức thanh toán.</p>
+        </div>
+    </section>
+
+    <section class="owner-card owner-filter-card">
+        <form class="owner-filter-form" method="get">
+            <div class="owner-field">
+                <label for="{{ form.start_date.id_for_label }}">{{ form.start_date.label }}</label>
+                {{ form.start_date }}
+                {% for error in form.start_date.errors %}<span class="owner-field__error">{{ error }}</span>{% endfor %}
+            </div>
+            <div class="owner-field">
+                <label for="{{ form.end_date.id_for_label }}">{{ form.end_date.label }}</label>
+                {{ form.end_date }}
+                {% for error in form.end_date.errors %}<span class="owner-field__error">{{ error }}</span>{% endfor %}
+            </div>
+            <div class="owner-field">
+                <label for="{{ form.payment_method.id_for_label }}">{{ form.payment_method.label }}</label>
+                {{ form.payment_method }}
+                {% for error in form.payment_method.errors %}<span class="owner-field__error">{{ error }}</span>{% endfor %}
+            </div>
+            <button class="owner-button owner-button--primary" type="submit">Lọc báo cáo</button>
+        </form>
+        {% for error in form.non_field_errors %}<p class="owner-field__error">{{ error }}</p>{% endfor %}
+    </section>
+
+    {% if report %}
+        <section class="owner-metrics owner-metrics--report" aria-label="Tổng kết báo cáo">
+            <article class="owner-metric owner-metric--revenue">
+                <div class="owner-metric__top"><span>Doanh thu thuần</span></div>
+                <strong class="owner-metric__value owner-metric__value--small">{{ report.totals.net_revenue_formatted }}</strong>
+                <span class="owner-metric__hint">{{ report.totals.paid_orders }} đơn đã thanh toán</span>
+            </article>
+            <article class="owner-metric">
+                <div class="owner-metric__top"><span>Tiền đã thu</span></div>
+                <strong class="owner-metric__value owner-metric__value--small">{{ report.totals.gross_collected_formatted }}</strong>
+                <span class="owner-metric__hint">Tổng thanh toán thành công</span>
+            </article>
+            <article class="owner-metric">
+                <div class="owner-metric__top"><span>Giảm giá</span></div>
+                <strong class="owner-metric__value owner-metric__value--small">{{ report.totals.total_discount_formatted }}</strong>
+                <span class="owner-metric__hint">Tổng ưu đãi trên đơn hàng</span>
+            </article>
+        </section>
+        <section class="owner-card">
+            <div class="owner-section-heading">
+                <div><h2>Chi tiết theo ngày và phương thức</h2><p>Đã loại trừ đơn bị hủy và giao dịch không thành công.</p></div>
+            </div>
+            {% if report.rows %}
+                <div class="owner-table-scroll">
+                    <table class="owner-table">
+                        <thead>
+                            <tr><th>Ngày</th><th>Phương thức</th><th>Đơn</th><th>Tiền đã thu</th><th>Giảm giá</th><th>Doanh thu thuần</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for row in report.rows %}
+                                <tr>
+                                    <td>{{ row.revenue_date|date:'d/m/Y' }}</td>
+                                    <td>{{ row.payment_method }}</td>
+                                    <td>{{ row.paid_orders }}</td>
+                                    <td>{{ row.gross_collected_formatted }}</td>
+                                    <td>{{ row.total_discount_formatted }}</td>
+                                    <td><strong>{{ row.net_revenue_formatted }}</strong></td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="owner-empty">Không có giao dịch phù hợp với bộ lọc đã chọn.</div>
+            {% endif %}
+        </section>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,119 @@
+{% extends 'Owner/base.html' %}
+{% load static %}
+
+{% block title %}Tổng quan Owner | No Name Milk Tea{% endblock %}
+
+{% block owner_content %}
+    <section class="owner-page-heading">
+        <div>
+            <p class="eyebrow">TỔNG QUAN CỬA HÀNG</p>
+            <h1>Bảng điều khiển</h1>
+            <p class="owner-subtitle">Theo dõi doanh thu và các yêu cầu cần quyết định.</p>
+        </div>
+        <div class="owner-page-heading__actions">
+            <p class="owner-date">Ngày {{ dashboard.today_label }}</p>
+            <a class="owner-button owner-button--primary" href="{% url 'account-create' %}">+ Tạo tài khoản</a>
+        </div>
+    </section>
+
+    <section class="owner-metrics" aria-label="Chỉ số hôm nay">
+        <article class="owner-metric owner-metric--revenue">
+            <div class="owner-metric__top"><span>Doanh thu thuần hôm nay</span><span class="owner-metric__icon" aria-hidden="true">₫</span></div>
+            <strong class="owner-metric__value">{{ dashboard.today.net_revenue_formatted }}</strong>
+            <span class="owner-metric__hint">Đơn đã thanh toán thành công</span>
+        </article>
+        <article class="owner-metric">
+            <div class="owner-metric__top"><span>Đơn đã thanh toán</span><span class="owner-metric__icon owner-metric__icon--blue" aria-hidden="true">#</span></div>
+            <strong class="owner-metric__value">{{ dashboard.today.paid_orders }}</strong>
+            <span class="owner-metric__hint">Trong ngày hôm nay</span>
+        </article>
+        <article class="owner-metric">
+            <div class="owner-metric__top"><span>Yêu cầu chờ duyệt</span><span class="owner-metric__icon owner-metric__icon--orange" aria-hidden="true">!</span></div>
+            <strong class="owner-metric__value">{{ dashboard.pending_count }}</strong>
+            <a class="owner-metric__hint owner-inline-link" href="{% url 'owner-approvals' %}">Mở danh sách yêu cầu</a>
+        </article>
+    </section>
+
+    <section class="owner-card owner-chart-card">
+        <div class="owner-section-heading">
+            <div>
+                <h2>Doanh thu 7 ngày gần nhất</h2>
+                <p>Doanh thu thuần từ các đơn thanh toán thành công, không tính đơn đã hủy.</p>
+            </div>
+            <a class="owner-text-link" href="{% url 'owner-reports' %}">Xem báo cáo</a>
+        </div>
+        <div class="owner-chart-wrap">
+            <svg id="owner-revenue-chart" class="owner-chart" viewBox="0 0 760 250" role="img" aria-label="Biểu đồ doanh thu thuần trong 7 ngày gần nhất"></svg>
+        </div>
+        <div class="owner-chart-legend"><span aria-hidden="true"></span> Doanh thu thuần</div>
+        <p class="owner-chart-empty" id="owner-chart-empty" hidden>Chưa có dữ liệu doanh thu trong khoảng thời gian này.</p>
+        <table class="sr-only">
+            <caption>Doanh thu thuần 7 ngày gần nhất</caption>
+            <thead><tr><th>Ngày</th><th>Doanh thu</th></tr></thead>
+            <tbody>
+                {% for point in dashboard.chart %}
+                    <tr><td>{{ point.label }}</td><td>{{ point.revenue }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+
+    <div class="owner-dashboard-columns">
+        <section class="owner-card">
+            <div class="owner-section-heading">
+                <div>
+                    <h2>Yêu cầu cần duyệt</h2>
+                    <p>Các yêu cầu chờ quyết định từ Chủ cửa hàng.</p>
+                </div>
+                <a class="owner-text-link" href="{% url 'owner-approvals' %}">Xem tất cả</a>
+            </div>
+            {% if dashboard.pending_approvals %}
+                <div class="owner-request-list">
+                    {% for item in dashboard.pending_approvals %}
+                        <article class="owner-request">
+                            <div class="owner-request__heading">
+                                <span class="owner-status owner-status--pending">Chờ duyệt</span>
+                                <time datetime="{{ item.created_at|date:'c' }}">{{ item.created_at|date:'d/m/Y H:i' }}</time>
+                            </div>
+                            <h3>{{ item.request_type }}{% if item.reference_id %} · #{{ item.reference_id }}{% endif %}</h3>
+                            <p>{{ item.content_preview }}{% if item.content|length > 180 %}…{% endif %}</p>
+                            <span class="owner-request__by">Gửi bởi {{ item.requester_name }}</span>
+                        </article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="owner-empty owner-empty--compact">Hiện không có yêu cầu nào chờ duyệt.</div>
+            {% endif %}
+        </section>
+
+        <section class="owner-card">
+            <div class="owner-section-heading">
+                <div>
+                    <h2>Quyết định gần đây</h2>
+                    <p>Lịch sử xử lý yêu cầu.</p>
+                </div>
+                <a class="owner-text-link" href="{% url 'owner-decision-history' %}">Xem lịch sử</a>
+            </div>
+            {% if dashboard.recent_decisions %}
+                <div class="owner-decision-list">
+                    {% for item in dashboard.recent_decisions %}
+                        <article class="owner-decision">
+                            <span class="owner-status {% if item.status == 'Đã duyệt' %}owner-status--approved{% else %}owner-status--rejected{% endif %}">{{ item.status }}</span>
+                            <div>
+                                <h3>{{ item.request_type }}{% if item.reference_id %} · #{{ item.reference_id }}{% endif %}</h3>
+                                <p>{{ item.resolved_at|date:'d/m/Y H:i' }}{% if item.reviewer_name %} · {{ item.reviewer_name }}{% endif %}</p>
+                            </div>
+                        </article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="owner-empty owner-empty--compact">Chưa có quyết định nào được ghi nhận.</div>
+            {% endif %}
+        </section>
+    </div>
+    {{ dashboard.chart_json|json_script:"owner-revenue-data" }}
+{% endblock %}
+
+{% block extra_head %}
+    <script defer src="{% static 'js/owner_dashboard.js' %}"></script>
+{% endblock %}

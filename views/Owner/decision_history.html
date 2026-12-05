@@ -1,0 +1,46 @@
+{% extends 'Owner/base.html' %}
+
+{% block title %}Lịch sử quyết định | No Name Milk Tea{% endblock %}
+
+{% block owner_content %}
+    <section class="owner-page-heading">
+        <div>
+            <p class="eyebrow">OWNER · NHẬT KÝ</p>
+            <h1>Lịch sử quyết định</h1>
+            <p class="owner-subtitle">Các yêu cầu đã được xử lý và thông tin người ra quyết định.</p>
+        </div>
+        <span class="owner-count-pill">{{ decisions|length }} bản ghi gần đây</span>
+    </section>
+
+    <section class="owner-card">
+        {% if decisions %}
+            <div class="owner-table-scroll">
+                <table class="owner-table owner-table--history">
+                    <thead>
+                        <tr><th>Yêu cầu</th><th>Người gửi</th><th>Kết quả</th><th>Người xử lý</th><th>Thời gian</th><th>Ghi chú</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for item in decisions %}
+                            <tr>
+                                <td>
+                                    <strong>{{ item.request_type }}{% if item.reference_id %} · #{{ item.reference_id }}{% endif %}</strong>
+                                    <small>{{ item.content|truncatechars:100 }}</small>
+                                </td>
+                                <td>{{ item.requester_name }}</td>
+                                <td><span class="owner-status {% if item.status == 'Đã duyệt' %}owner-status--approved{% else %}owner-status--rejected{% endif %}">{{ item.status }}</span></td>
+                                <td>{{ item.reviewer_name|default:'—' }}</td>
+                                <td>{{ item.resolved_at|date:'d/m/Y H:i' }}</td>
+                                <td>{{ item.resolution_note|default:'—'|truncatechars:100 }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="owner-empty">
+                <h2>Chưa có lịch sử quyết định</h2>
+                <p>Các quyết định phê duyệt sẽ xuất hiện tại đây.</p>
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}
