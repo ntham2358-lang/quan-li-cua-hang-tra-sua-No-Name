@@ -1,0 +1,84 @@
+{% extends 'Manager/base.html' %} {% block title %}Tổng quan Manager | No Name
+Milk Tea{% endblock %} {% block manager_content %}
+<section class="manager-page-heading">
+  <div>
+    <p class="eyebrow">TRANG QUẢN TRỊ CỬA HÀNG</p>
+    <h1>Bảng điều khiển Manager</h1>
+    <p class="manager-subtitle">
+      Quản lý nhân sự, kho nguyên liệu, báo cáo và gửi yêu cầu lên Chủ cửa hàng.
+    </p>
+  </div>
+</section>
+
+<section class="manager-metrics" aria-label="Nhóm chức năng chính">
+  <article class="manager-metric">
+    <div class="manager-metric__top">
+      <span>Nhân sự</span>
+      <span class="manager-metric__icon" aria-hidden="true">NV</span>
+    </div>
+    <strong class="manager-metric__value" style="font-size: 18px"
+      >Nhân viên &amp; Ca làm</strong
+    >
+    <a
+      class="manager-metric__hint manager-inline-link"
+      href="{% url 'manager-staff' %}"
+    >
+      Mở quản lý nhân viên
+    </a>
+  </article>
+  <article class="manager-metric">
+    <div class="manager-metric__top">
+      <span>Kho</span>
+      <span
+        class="manager-metric__icon manager-metric__icon--blue"
+        aria-hidden="true"
+        >KH</span
+      >
+    </div>
+    <strong class="manager-metric__value" style="font-size: 18px"
+      >Nguyên liệu &amp; Công thức</strong
+    >
+    <a
+      class="manager-metric__hint manager-inline-link"
+      href="{% url 'manager-inventory' %}"
+    >
+      Mở quản lý kho
+    </a>
+  </article>
+  <article class="manager-metric">
+    <div class="manager-metric__top">
+      <span>Báo cáo &amp; Duyệt</span>
+      <span
+        class="manager-metric__icon manager-metric__icon--orange"
+        aria-hidden="true"
+        >BC</span
+      >
+    </div>
+    <strong class="manager-metric__value" style="font-size: 18px"
+      >Doanh thu &amp; Yêu cầu</strong
+    >
+    <a
+      class="manager-metric__hint manager-inline-link"
+      href="{% url 'manager-reports' %}"
+    >
+      Xem báo cáo
+    </a>
+  </article>
+</section>
+
+<section class="manager-card">
+  <div class="manager-section-heading">
+    <div>
+      <h2>Phạm vi quyền Manager</h2>
+      <p>Các nhóm chức năng bạn được phép thao tác trong hệ thống.</p>
+    </div>
+  </div>
+  <ul class="manager-permission-list">
+    <li>Quản lý nhân viên, ca làm việc và chấm công</li>
+    <li>Quản lý kho, nguyên liệu và công thức pha chế</li>
+    <li>Xem báo cáo doanh thu và tồn kho</li>
+    <li>Gửi yêu cầu phê duyệt lên Chủ cửa hàng (Owner)</li>
+    <li>Tạo / quản lý tài khoản nhân viên (trừ Owner)</li>
+  </ul>
+</section>
+{% endblock %}
