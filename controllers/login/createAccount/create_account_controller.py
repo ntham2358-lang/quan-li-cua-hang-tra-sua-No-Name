@@ -25,6 +25,8 @@ def account_create_view(request):
             messages.success(request, 'Đã tạo tài khoản nhân viên.')
             if account['role_name'] == 'Owner':
                 return redirect('owner-dashboard')
+            if account['role_name'] == 'Manager':
+                return redirect('manager-dashboard')
             return redirect('account-create')
 
     return render(

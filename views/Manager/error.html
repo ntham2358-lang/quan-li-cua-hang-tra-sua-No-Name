@@ -1,0 +1,14 @@
+{% extends 'Manager/base.html' %} {% block title %}Dữ liệu tạm thời không khả
+dụng | No Name{% endblock %} {% block manager_content %}
+<section class="manager-card manager-empty">
+  <p class="eyebrow">TẠM THỜI KHÔNG KHẢ DỤNG</p>
+  <h1>Không thể tải dữ liệu cửa hàng</h1>
+  <p>Kết nối cơ sở dữ liệu đang gặp sự cố. Vui lòng thử tải lại sau ít phút.</p>
+  <a
+    class="manager-button manager-button--primary"
+    href="{% url 'manager-dashboard' %}"
+  >
+    Thử lại
+  </a>
+</section>
+{% endblock %}

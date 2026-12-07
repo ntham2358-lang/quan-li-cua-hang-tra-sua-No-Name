@@ -1,0 +1,25 @@
+{% extends 'Manager/base.html' %} {% block title %}{{ page_title }} | No Name
+Milk Tea{% endblock %} {% block manager_content %}
+<section class="manager-page-heading">
+  <div>
+    <p class="eyebrow">{{ page_eyebrow }}</p>
+    <h1>{{ page_title }}</h1>
+    <p class="manager-subtitle">{{ page_description }}</p>
+  </div>
+</section>
+
+<section class="manager-card manager-empty">
+  <p class="eyebrow">ĐANG XÂY DỰNG</p>
+  <h2 style="margin: 0 0 8px">Chức năng sắp có</h2>
+  <p>
+    Khung trang đã sẵn sàng. Logic nghiệp vụ, bảng dữ liệu và form thao tác sẽ
+    được bổ sung ở bước tiếp theo.
+  </p>
+  <a
+    class="manager-button manager-button--primary"
+    href="{% url 'manager-dashboard' %}"
+  >
+    Về tổng quan
+  </a>
+</section>
+{% endblock %}

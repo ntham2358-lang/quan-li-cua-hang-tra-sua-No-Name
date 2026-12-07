@@ -1,0 +1,14 @@
+{% extends 'Manager/base.html' %} {% block title %}Không có quyền | No Name{%
+endblock %} {% block manager_content %}
+<section class="manager-card manager-empty">
+  <p class="eyebrow">403 · Truy cập bị từ chối</p>
+  <h1>Tính năng chỉ dành cho Quản lý</h1>
+  <p>Tài khoản hiện tại không có quyền truy cập khu vực Manager.</p>
+  <a
+    class="manager-button manager-button--primary"
+    href="{% url 'dashboard' %}"
+  >
+    Quay lại trang của tôi
+  </a>
+</section>
+{% endblock %}
