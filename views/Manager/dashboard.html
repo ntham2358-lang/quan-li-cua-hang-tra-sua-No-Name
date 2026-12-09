@@ -5,80 +5,103 @@ Milk Tea{% endblock %} {% block manager_content %}
     <p class="eyebrow">TRANG QUẢN TRỊ CỬA HÀNG</p>
     <h1>Bảng điều khiển Manager</h1>
     <p class="manager-subtitle">
-      Quản lý nhân sự, kho nguyên liệu, báo cáo và gửi yêu cầu lên Chủ cửa hàng.
+      Theo dõi nhân sự và chấm công ngày {{ today_label }}.
     </p>
+  </div>
+  <div class="manager-page-heading__actions">
+    <a
+      class="manager-button manager-button--primary"
+      href="{% url 'manager-staff-create' %}"
+    >
+      + Thêm nhân viên
+    </a>
+    <a
+      class="manager-button manager-button--secondary"
+      href="{% url 'manager-attendances' %}"
+    >
+      Chấm công hôm nay
+    </a>
   </div>
 </section>
 
-<section class="manager-metrics" aria-label="Nhóm chức năng chính">
-  <article class="manager-metric">
+<section class="manager-metrics" aria-label="Chỉ số nhân sự">
+  <article class="manager-metric manager-metric--revenue">
     <div class="manager-metric__top">
-      <span>Nhân sự</span>
+      <span>Đang làm việc</span>
       <span class="manager-metric__icon" aria-hidden="true">NV</span>
     </div>
-    <strong class="manager-metric__value" style="font-size: 18px"
-      >Nhân viên &amp; Ca làm</strong
-    >
+    <strong class="manager-metric__value">
+      {{ active_staff_count|default:0 }}
+    </strong>
     <a
       class="manager-metric__hint manager-inline-link"
-      href="{% url 'manager-staff' %}"
+      href="{% url 'manager-staff' %}?status=Đang+làm+việc"
     >
-      Mở quản lý nhân viên
+      Xem danh sách
     </a>
   </article>
+
   <article class="manager-metric">
     <div class="manager-metric__top">
-      <span>Kho</span>
+      <span>Ca đang áp dụng</span>
       <span
         class="manager-metric__icon manager-metric__icon--blue"
         aria-hidden="true"
-        >KH</span
+        >CA</span
       >
     </div>
-    <strong class="manager-metric__value" style="font-size: 18px"
-      >Nguyên liệu &amp; Công thức</strong
-    >
+    <strong class="manager-metric__value">{{ active_shifts_count }}</strong>
     <a
       class="manager-metric__hint manager-inline-link"
-      href="{% url 'manager-inventory' %}"
+      href="{% url 'manager-shifts' %}"
     >
-      Mở quản lý kho
+      Quản lý ca làm
     </a>
   </article>
+
   <article class="manager-metric">
     <div class="manager-metric__top">
-      <span>Báo cáo &amp; Duyệt</span>
+      <span>Phân ca hôm nay</span>
       <span
         class="manager-metric__icon manager-metric__icon--orange"
         aria-hidden="true"
-        >BC</span
+        >CC</span
       >
     </div>
-    <strong class="manager-metric__value" style="font-size: 18px"
-      >Doanh thu &amp; Yêu cầu</strong
-    >
-    <a
-      class="manager-metric__hint manager-inline-link"
-      href="{% url 'manager-reports' %}"
-    >
-      Xem báo cáo
-    </a>
+    <strong class="manager-metric__value">
+      {{ attendance_summary.total_assigned|default:0 }}
+    </strong>
+    <span class="manager-metric__hint">
+      Vào: {{ attendance_summary.total_checked_in|default:0 }} · Ra: {{
+      attendance_summary.total_checked_out|default:0 }}
+    </span>
   </article>
 </section>
 
 <section class="manager-card">
   <div class="manager-section-heading">
     <div>
-      <h2>Phạm vi quyền Manager</h2>
-      <p>Các nhóm chức năng bạn được phép thao tác trong hệ thống.</p>
+      <h2>Lối tắt nhân sự</h2>
+      <p>Các thao tác thường dùng trong ngày.</p>
     </div>
   </div>
-  <ul class="manager-permission-list">
-    <li>Quản lý nhân viên, ca làm việc và chấm công</li>
-    <li>Quản lý kho, nguyên liệu và công thức pha chế</li>
-    <li>Xem báo cáo doanh thu và tồn kho</li>
-    <li>Gửi yêu cầu phê duyệt lên Chủ cửa hàng (Owner)</li>
-    <li>Tạo / quản lý tài khoản nhân viên (trừ Owner)</li>
-  </ul>
+  <div class="manager-action-grid">
+    <a class="manager-action-card" href="{% url 'manager-staff' %}">
+      <strong>Danh sách nhân viên</strong>
+      <span>Xem, tìm kiếm, cập nhật trạng thái</span>
+    </a>
+    <a class="manager-action-card" href="{% url 'manager-shift-create' %}">
+      <strong>Thêm ca làm</strong>
+      <span>Tạo khung giờ ca mới</span>
+    </a>
+    <a class="manager-action-card" href="{% url 'manager-attendances' %}">
+      <strong>Phân ca &amp; chấm công</strong>
+      <span>Gán ca, check-in / check-out</span>
+    </a>
+    <a class="manager-action-card" href="{% url 'account-create' %}">
+      <strong>Cấp tài khoản</strong>
+      <span>Tạo username đăng nhập cho nhân viên</span>
+    </a>
+  </div>
 </section>
 {% endblock %}

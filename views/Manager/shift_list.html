@@ -1,0 +1,89 @@
+{% extends 'Manager/base.html' %} {% block title %}Quản lý ca làm | No Name Milk
+Tea{% endblock %} {% block manager_content %}
+<section class="manager-page-heading">
+  <div>
+    <p class="eyebrow">NHÂN SỰ</p>
+    <h1>Ca làm việc</h1>
+    <p class="manager-subtitle">
+      Khung giờ ca cố định dùng khi phân ca và chấm công.
+    </p>
+  </div>
+  <div class="manager-page-heading__actions">
+    <a
+      class="manager-button manager-button--primary"
+      href="{% url 'manager-shift-create' %}"
+      >+ Thêm ca làm</a
+    >
+  </div>
+</section>
+
+<section class="manager-card">
+  {% if shifts %}
+  <div class="manager-table-wrap">
+    <table class="manager-table">
+      <thead>
+        <tr>
+          <th>Tên ca</th>
+          <th>Giờ bắt đầu</th>
+          <th>Giờ kết thúc</th>
+          <th>Mô tả</th>
+          <th>Trạng thái</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for sh in shifts %}
+        <tr>
+          <td><strong>{{ sh.shift_name }}</strong></td>
+          <td>{{ sh.start_label }}</td>
+          <td>{{ sh.end_label }}</td>
+          <td>{{ sh.description|default:"—" }}</td>
+          <td>
+            {% if sh.is_active %}
+            <span class="manager-badge manager-badge--active"
+              >Đang áp dụng</span
+            >
+            {% else %}
+            <span class="manager-badge manager-badge--inactive">Tạm tắt</span>
+            {% endif %}
+          </td>
+          <td class="manager-table-actions">
+            <a
+              class="manager-text-link"
+              href="{% url 'manager-shift-edit' sh.shift_id %}"
+              >Sửa</a
+            >
+            <form
+              method="post"
+              action="{% url 'manager-shift-toggle' sh.shift_id %}"
+              style="display: inline"
+            >
+              {% csrf_token %}
+              <button
+                class="manager-text-link"
+                type="submit"
+                style="background: none; border: 0; padding: 0; cursor: pointer"
+              >
+                {% if sh.is_active %}Tắt{% else %}Bật{% endif %}
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="manager-empty">
+    <p class="eyebrow">CHƯA CÓ CA</p>
+    <h2>Chưa có ca làm nào</h2>
+    <p>Tạo ca sáng / chiều / tối để bắt đầu phân ca.</p>
+    <a
+      class="manager-button manager-button--primary"
+      href="{% url 'manager-shift-create' %}"
+      >+ Thêm ca làm</a
+    >
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

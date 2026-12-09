@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#f7f8f6" />
     <title>{% block title %}Manager | No Name Milk Tea{% endblock %}</title>
-    <link rel="stylesheet" href="{% static 'css/manager.css' %}?v=20261207" />
+    <link rel="stylesheet" href="{% static 'css/manager.css' %}?v=20261209" />
     {% block extra_head %}{% endblock %}
   </head>
   <body class="manager-app">
@@ -41,13 +41,20 @@
           href="{% url 'manager-shifts' %}"
         >
           <span class="manager-nav__icon" aria-hidden="true">03</span>
-          <span>Ca làm &amp; Chấm công</span>
+          <span>Ca làm</span>
+        </a>
+        <a
+          class="manager-nav__link {% if active_section == 'attendances' %}is-active{% endif %}"
+          href="{% url 'manager-attendances' %}"
+        >
+          <span class="manager-nav__icon" aria-hidden="true">04</span>
+          <span>Chấm công</span>
         </a>
         <a
           class="manager-nav__link {% if active_section == 'accounts' %}is-active{% endif %}"
           href="{% url 'account-create' %}"
         >
-          <span class="manager-nav__icon" aria-hidden="true">04</span>
+          <span class="manager-nav__icon" aria-hidden="true">05</span>
           <span>Tài khoản nhân viên</span>
         </a>
       </nav>
@@ -58,14 +65,14 @@
           class="manager-nav__link {% if active_section == 'inventory' %}is-active{% endif %}"
           href="{% url 'manager-inventory' %}"
         >
-          <span class="manager-nav__icon" aria-hidden="true">05</span>
+          <span class="manager-nav__icon" aria-hidden="true">06</span>
           <span>Kho &amp; Nguyên liệu</span>
         </a>
         <a
           class="manager-nav__link {% if active_section == 'recipes' %}is-active{% endif %}"
           href="{% url 'manager-recipes' %}"
         >
-          <span class="manager-nav__icon" aria-hidden="true">06</span>
+          <span class="manager-nav__icon" aria-hidden="true">07</span>
           <span>Công thức</span>
         </a>
       </nav>
@@ -78,14 +85,14 @@
           class="manager-nav__link {% if active_section == 'reports' %}is-active{% endif %}"
           href="{% url 'manager-reports' %}"
         >
-          <span class="manager-nav__icon" aria-hidden="true">07</span>
+          <span class="manager-nav__icon" aria-hidden="true">08</span>
           <span>Báo cáo</span>
         </a>
         <a
           class="manager-nav__link {% if active_section == 'approvals' %}is-active{% endif %}"
           href="{% url 'manager-approvals' %}"
         >
-          <span class="manager-nav__icon" aria-hidden="true">08</span>
+          <span class="manager-nav__icon" aria-hidden="true">09</span>
           <span>Gửi yêu cầu duyệt</span>
         </a>
       </nav>

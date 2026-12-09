@@ -1,0 +1,94 @@
+{% extends 'Manager/base.html' %} {% block title %}{{ page_title }} | No Name
+Milk Tea{% endblock %} {% block manager_content %}
+<section class="manager-page-heading">
+  <div>
+    <p class="eyebrow">NHÂN SỰ</p>
+    <h1>{{ page_title }}</h1>
+    <p class="manager-subtitle">
+      Hồ sơ nhân viên (tách biệt với tài khoản đăng nhập).
+    </p>
+  </div>
+  <div class="manager-page-heading__actions">
+    <a
+      class="manager-button manager-button--secondary"
+      href="{% url 'manager-staff' %}"
+      >Quay lại danh sách</a
+    >
+  </div>
+</section>
+
+<section class="manager-card">
+  <form method="post" class="manager-form" novalidate>
+    {% csrf_token %} {% if form.non_field_errors %}
+    <div class="manager-message manager-message--error">
+      {% for err in form.non_field_errors %}{{ err }}{% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="manager-form-grid">
+      <div class="manager-field">
+        <label for="id_full_name">Họ và tên</label>
+        {{ form.full_name }} {% for err in form.full_name.errors %}
+        <p class="manager-field-error">{{ err }}</p>
+        {% endfor %}
+      </div>
+      <div class="manager-field">
+        <label for="id_phone">Số điện thoại</label>
+        {{ form.phone }} {% for err in form.phone.errors %}
+        <p class="manager-field-error">{{ err }}</p>
+        {% endfor %}
+      </div>
+      <div class="manager-field">
+        <label for="id_email">Email</label>
+        {{ form.email }} {% for err in form.email.errors %}
+        <p class="manager-field-error">{{ err }}</p>
+        {% endfor %}
+      </div>
+      <div class="manager-field">
+        <label for="id_dob">Ngày sinh</label>
+        {{ form.dob }} {% for err in form.dob.errors %}
+        <p class="manager-field-error">{{ err }}</p>
+        {% endfor %}
+      </div>
+      <div class="manager-field">
+        <label for="id_hire_date">Ngày vào làm</label>
+        {{ form.hire_date }} {% for err in form.hire_date.errors %}
+        <p class="manager-field-error">{{ err }}</p>
+        {% endfor %}
+      </div>
+      <div class="manager-field">
+        <label for="id_status">Trạng thái</label>
+        {{ form.status }} {% for err in form.status.errors %}
+        <p class="manager-field-error">{{ err }}</p>
+        {% endfor %}
+      </div>
+      <div class="manager-field manager-field--full">
+        <label for="id_address">Địa chỉ</label>
+        {{ form.address }} {% for err in form.address.errors %}
+        <p class="manager-field-error">{{ err }}</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="manager-form-actions">
+      <a
+        class="manager-button manager-button--secondary"
+        href="{% url 'manager-staff' %}"
+        >Hủy</a
+      >
+      <button class="manager-button manager-button--primary" type="submit">
+        {{ submit_label }}
+      </button>
+    </div>
+  </form>
+
+  {% if staff and not staff.username %}
+  <p class="manager-muted" style="margin-top: 16px">
+    Nhân viên chưa có tài khoản đăng nhập.
+    <a class="manager-inline-link" href="{% url 'account-create' %}"
+      >Cấp tài khoản</a
+    >
+  </p>
+  {% endif %}
+</section>
+{% endblock %}

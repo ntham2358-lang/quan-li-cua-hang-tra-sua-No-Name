@@ -1,0 +1,129 @@
+{% extends 'Manager/base.html' %} {% block title %}Quản lý nhân viên | No Name
+Milk Tea{% endblock %} {% block manager_content %}
+<section class="manager-page-heading">
+  <div>
+    <p class="eyebrow">NHÂN SỰ</p>
+    <h1>Quản lý nhân viên</h1>
+    <p class="manager-subtitle">
+      Theo dõi hồ sơ, trạng thái làm việc và tài khoản đăng nhập.
+    </p>
+  </div>
+  <div class="manager-page-heading__actions">
+    <a
+      class="manager-button manager-button--primary"
+      href="{% url 'manager-staff-create' %}"
+      >+ Thêm nhân viên</a
+    >
+  </div>
+</section>
+
+<section class="manager-metrics" aria-label="Thống kê trạng thái">
+  <article class="manager-metric">
+    <div class="manager-metric__top"><span>Đang làm việc</span></div>
+    <strong class="manager-metric__value"
+      >{{ active_staff_count|default:0 }}</strong
+    >
+  </article>
+  <article class="manager-metric">
+    <div class="manager-metric__top"><span>Tạm nghỉ</span></div>
+    <strong class="manager-metric__value"
+      >{{ on_leave_count|default:0 }}</strong
+    >
+  </article>
+  <article class="manager-metric">
+    <div class="manager-metric__top"><span>Nghỉ việc</span></div>
+    <strong class="manager-metric__value"
+      >{{ resigned_count|default:0 }}</strong
+    >
+  </article>
+</section>
+
+<section class="manager-card manager-filter-card">
+  <form method="get" class="manager-filter-form">
+    <div class="manager-field">
+      <label for="id_status">Trạng thái</label>
+      {{ form.status }}
+    </div>
+    <div class="manager-field">
+      <label for="id_keyword">Tìm kiếm</label>
+      {{ form.keyword }}
+    </div>
+    <button class="manager-button manager-button--primary" type="submit">
+      Lọc
+    </button>
+  </form>
+</section>
+
+<section class="manager-card">
+  <div class="manager-section-heading">
+    <div>
+      <h2>Danh sách nhân viên</h2>
+      <p>{{ staff_list|length }} kết quả</p>
+    </div>
+  </div>
+
+  {% if staff_list %}
+  <div class="manager-table-wrap">
+    <table class="manager-table">
+      <thead>
+        <tr>
+          <th>Họ tên</th>
+          <th>Điện thoại</th>
+          <th>Tài khoản</th>
+          <th>Vai trò</th>
+          <th>Trạng thái</th>
+          <th>Ngày vào</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in staff_list %}
+        <tr>
+          <td>
+            <strong>{{ s.full_name }}</strong>
+            {% if s.email %}
+            <div class="manager-muted">{{ s.email }}</div>
+            {% endif %}
+          </td>
+          <td>{{ s.phone }}</td>
+          <td>
+            {% if s.username %} {{ s.username }}
+            <div class="manager-muted">{{ s.user_status }}</div>
+            {% else %}
+            <span class="manager-muted">Chưa có TK</span>
+            {% endif %}
+          </td>
+          <td>{{ s.role_name|default:"—" }}</td>
+          <td>
+            {% if s.status == 'Đang làm việc' %}
+            <span class="manager-badge manager-badge--active"
+              >{{ s.status }}</span
+            >
+            {% elif s.status == 'Tạm nghỉ' %}
+            <span class="manager-badge manager-badge--working"
+              >{{ s.status }}</span
+            >
+            {% else %}
+            <span class="manager-badge manager-badge--inactive"
+              >{{ s.status }}</span
+            >
+            {% endif %}
+          </td>
+          <td>{{ s.hire_date|date:"d/m/Y"|default:"—" }}</td>
+          <td>
+            <a
+              class="manager-inline-link"
+              href="{% url 'manager-staff-edit' s.staff_id %}"
+              >Sửa</a
+            >
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="manager-muted">Chưa có nhân viên nào phù hợp với bộ lọc.</p>
+  {% endif %}
+</section>
+{% endblock %}
