@@ -1,0 +1,62 @@
+{% extends 'Manager/base.html' %} {% block title %}{{ page_title }} | No Name
+Milk Tea{% endblock %} {% block manager_content %}
+<section class="manager-page-heading">
+  <div>
+    <p class="eyebrow">NHÂN SỰ</p>
+    <h1>{{ page_title }}</h1>
+    <p class="manager-subtitle">Giờ kết thúc phải sau giờ bắt đầu.</p>
+  </div>
+  <div class="manager-page-heading__actions">
+    <a
+      class="manager-button manager-button--secondary"
+      href="{% url 'manager-shifts' %}"
+      >Quay lại</a
+    >
+  </div>
+</section>
+
+<section class="manager-card">
+  <form method="post" class="manager-form" novalidate>
+    {% csrf_token %}
+    <div class="manager-form-grid">
+      <div class="manager-field">
+        <label for="id_shift_name">Tên ca</label>
+        {{ form.shift_name }} {% for err in form.shift_name.errors %}
+        <p class="manager-field-error">{{ err }}</p>
+        {% endfor %}
+      </div>
+      <div class="manager-field">
+        <label for="id_start_time">Giờ bắt đầu</label>
+        {{ form.start_time }} {% for err in form.start_time.errors %}
+        <p class="manager-field-error">{{ err }}</p>
+        {% endfor %}
+      </div>
+      <div class="manager-field">
+        <label for="id_end_time">Giờ kết thúc</label>
+        {{ form.end_time }} {% for err in form.end_time.errors %}
+        <p class="manager-field-error">{{ err }}</p>
+        {% endfor %}
+      </div>
+      <div class="manager-field">
+        <label for="id_is_active"> {{ form.is_active }} Đang áp dụng </label>
+      </div>
+      <div class="manager-field manager-field--full">
+        <label for="id_description">Mô tả</label>
+        {{ form.description }} {% for err in form.description.errors %}
+        <p class="manager-field-error">{{ err }}</p>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="manager-form-actions">
+      <a
+        class="manager-button manager-button--secondary"
+        href="{% url 'manager-shifts' %}"
+        >Hủy</a
+      >
+      <button class="manager-button manager-button--primary" type="submit">
+        {{ submit_label }}
+      </button>
+    </div>
+  </form>
+</section>
+{% endblock %}

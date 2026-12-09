@@ -1,0 +1,161 @@
+{% extends 'Manager/base.html' %}
+
+{% block title %}Chấm công | No Name Milk Tea{% endblock %}
+
+{% block manager_content %}
+    <section class="manager-page-heading">
+        <div>
+            <p class="eyebrow">NHÂN SỰ</p>
+            <h1>Phân ca &amp; Chấm công</h1>
+            <p class="manager-subtitle">
+                Ngày {{ work_date|date:"d/m/Y" }} —
+                Phân ca {{ summary.total_assigned|default:0 }},
+                đã vào {{ summary.total_checked_in|default:0 }},
+                đã ra {{ summary.total_checked_out|default:0 }}.
+            </p>
+        </div>
+    </section>
+
+    <section class="manager-card manager-filter-card">
+        <form method="get" class="manager-filter-form">
+            <div class="manager-field">
+                <label for="id_work_date">Ngày làm</label>
+                {{ filter_form.work_date }}
+            </div>
+            <div class="manager-field">
+                <label>Nhân viên</label>
+                <select name="staff_id">
+                    <option value="">Tất cả nhân viên</option>
+                    {% for s in staff_options %}
+                        <option value="{{ s.staff_id }}" {% if filter_form.staff_id.value|stringformat:"s" == s.staff_id|stringformat:"s" %}selected{% endif %}>
+                            {{ s.full_name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="manager-field">
+                <label>Ca làm</label>
+                <select name="shift_id">
+                    <option value="">Tất cả ca</option>
+                    {% for sh in shift_options %}
+                        <option value="{{ sh.shift_id }}" {% if filter_form.shift_id.value|stringformat:"s" == sh.shift_id|stringformat:"s" %}selected{% endif %}>
+                            {{ sh.shift_name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button class="manager-button manager-button--primary" type="submit">Lọc</button>
+        </form>
+    </section>
+
+    <section class="manager-card" style="margin-bottom: 18px;">
+        <div class="manager-section-heading">
+            <div>
+                <h2>Phân ca mới</h2>
+                <p>Gán nhân viên vào một ca trong ngày (chưa check-in).</p>
+            </div>
+        </div>
+        <form method="post" action="{% url 'manager-attendance-assign' %}" class="manager-filter-form">
+            {% csrf_token %}
+            <div class="manager-field">
+                <label>Nhân viên</label>
+                <select name="staff_id" required>
+                    <option value="">— Chọn —</option>
+                    {% for s in staff_options %}
+                        <option value="{{ s.staff_id }}">{{ s.full_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="manager-field">
+                <label>Ca làm</label>
+                <select name="shift_id" required>
+                    <option value="">— Chọn —</option>
+                    {% for sh in shift_options %}
+                        <option value="{{ sh.shift_id }}">{{ sh.shift_name }} ({{ sh.start_time|time:"H:i" }}–{{ sh.end_time|time:"H:i" }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="manager-field">
+                <label>Ngày làm</label>
+                <input type="date" name="work_date" value="{{ work_date|date:'Y-m-d' }}" required>
+            </div>
+            <div class="manager-field">
+                <label>Ghi chú</label>
+                <input type="text" name="note" placeholder="Tùy chọn">
+            </div>
+            <button class="manager-button manager-button--primary" type="submit">Phân ca</button>
+        </form>
+    </section>
+
+    <section class="manager-card">
+        <div class="manager-section-heading">
+            <div>
+                <h2>Bảng chấm công</h2>
+                <p>{{ rows|length }} bản ghi</p>
+            </div>
+        </div>
+
+        {% if rows %}
+            <div class="manager-table-wrap">
+                <table class="manager-table">
+                    <thead>
+                        <tr>
+                            <th>Nhân viên</th>
+                            <th>Ca</th>
+                            <th>Khung giờ</th>
+                            <th>Check-in</th>
+                            <th>Check-out</th>
+                            <th>Trạng thái</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in rows %}
+                            <tr>
+                                <td>
+                                    <strong>{{ row.full_name }}</strong>
+                                    <div class="manager-muted">{{ row.phone }}</div>
+                                </td>
+                                <td>{{ row.shift_name }}</td>
+                                <td>{{ row.start_label }} – {{ row.end_label }}</td>
+                                <td>{{ row.check_in_label }}</td>
+                                <td>{{ row.check_out_label }}</td>
+                                <td>
+                                    <span class="manager-badge manager-badge--{{ row.status_class }}">
+                                        {{ row.status_label }}
+                                    </span>
+                                </td>
+                                <td class="manager-table-actions">
+                                    {% if not row.check_in %}
+                                        <form method="post" action="{% url 'manager-attendance-check-in' row.attendance_id %}" style="display:inline;">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="work_date" value="{{ work_date|date:'Y-m-d' }}">
+                                            <button class="manager-button manager-button--primary" type="submit" style="min-height:32px;font-size:11px;">Check-in</button>
+                                        </form>
+                                        <form method="post" action="{% url 'manager-attendance-delete' row.attendance_id %}" style="display:inline;" onsubmit="return confirm('Xóa phân ca này?');">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="work_date" value="{{ work_date|date:'Y-m-d' }}">
+                                            <button class="manager-text-link" type="submit" style="background:none;border:0;cursor:pointer;">Xóa</button>
+                                        </form>
+                                    {% elif not row.check_out %}
+                                        <form method="post" action="{% url 'manager-attendance-check-out' row.attendance_id %}" style="display:inline;">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="work_date" value="{{ work_date|date:'Y-m-d' }}">
+                                            <button class="manager-button manager-button--secondary" type="submit" style="min-height:32px;font-size:11px;">Check-out</button>
+                                        </form>
+                                    {% else %}
+                                        <span class="manager-muted">Đã xong</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="manager-empty manager-empty--compact">
+                <p>Chưa có phân ca trong ngày này. Hãy phân ca ở form phía trên.</p>
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}
