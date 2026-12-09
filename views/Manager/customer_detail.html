@@ -1,0 +1,109 @@
+{% extends 'Manager/base.html' %}
+{% block title %}{{ customer.full_name }} | Khách hàng{% endblock %}
+
+{% block manager_content %}
+<section class="manager-page-heading">
+  <div>
+    <p class="eyebrow">CRM · HỒ SƠ KHÁCH HÀNG</p>
+    <h1>{{ customer.full_name }}</h1>
+    <p class="manager-subtitle">SĐT: <strong>{{ customer.phone }}</strong> · Điểm hiện tại: <strong>{{ customer.points }} điểm</strong></p>
+  </div>
+  <div class="manager-page-heading__actions">
+    <a class="manager-button manager-button--secondary" href="{% url 'manager-customers' %}">← Danh sách khách hàng</a>
+  </div>
+</section>
+
+<div class="manager-dashboard-columns" style="margin-bottom: 18px;">
+  <section class="manager-card">
+    <div class="manager-section-heading">
+      <div><h2>Cập nhật thông tin</h2></div>
+    </div>
+    <form method="post" action="{% url 'manager-customer-edit' customer.customer_id %}">
+      {% csrf_token %}
+      <div class="manager-account-grid">
+        <div class="manager-field">
+          <label for="{{ edit_form.full_name.id_for_label }}">Họ và tên</label>
+          {{ edit_form.full_name }}
+        </div>
+        <div class="manager-field">
+          <label for="{{ edit_form.phone.id_for_label }}">Số điện thoại</label>
+          {{ edit_form.phone }}
+        </div>
+      </div>
+      <div class="manager-form-actions manager-form-actions--account">
+        <button class="manager-button manager-button--primary" type="submit">Lưu thông tin</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="manager-card">
+    <div class="manager-section-heading">
+      <div>
+        <h2>Điều chỉnh điểm thủ công</h2>
+        <p>Nhập số dương để cộng điểm, số âm để trừ điểm.</p>
+      </div>
+    </div>
+    <form method="post" action="{% url 'manager-customer-adjust-points' customer.customer_id %}">
+      {% csrf_token %}
+      <div class="manager-account-grid">
+        <div class="manager-field">
+          <label for="{{ adjust_form.points_change.id_for_label }}">Số điểm cộng / trừ</label>
+          {{ adjust_form.points_change }}
+        </div>
+        <div class="manager-field">
+          <label for="{{ adjust_form.description.id_for_label }}">Lý do</label>
+          {{ adjust_form.description }}
+        </div>
+      </div>
+      <div class="manager-form-actions manager-form-actions--account">
+        <button class="manager-button manager-button--primary" type="submit">Xác nhận điều chỉnh</button>
+      </div>
+    </form>
+  </section>
+</div>
+
+<section class="manager-card">
+  <div class="manager-section-heading">
+    <div>
+      <h2>Lịch sử giao dịch điểm</h2>
+      <p>{{ transactions|length }} giao dịch gần nhất</p>
+    </div>
+  </div>
+  {% if transactions %}
+    <div class="manager-table-scroll">
+      <table class="manager-table">
+        <thead>
+          <tr>
+            <th>Thời gian</th>
+            <th>Loại</th>
+            <th>Biến động điểm</th>
+            <th>Đơn hàng</th>
+            <th>Người thực hiện</th>
+            <th>Ghi chú</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in transactions %}
+            <tr>
+              <td>{{ t.created_at|date:'d/m/Y H:i' }}</td>
+              <td>{{ t.type_label }}</td>
+              <td>
+                {% if t.is_positive %}
+                  <span class="manager-status manager-status--approved">{{ t.points_label }}</span>
+                {% else %}
+                  <span class="manager-status manager-status--rejected">{{ t.points_label }}</span>
+                {% endif %}
+              </td>
+              <td>{% if t.order_id %}#{{ t.order_id }}{% else %}—{% endif %}</td>
+              <td>{{ t.staff_name|default:'Hệ thống' }}</td>
+              <td>{{ t.description|default:'—' }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="manager-empty manager-empty--compact">Chưa có giao dịch điểm nào.</div>
+  {% endif %}
+</section>
+{% endblock %}

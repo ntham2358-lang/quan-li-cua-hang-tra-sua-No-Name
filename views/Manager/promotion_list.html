@@ -1,0 +1,91 @@
+{% extends 'Manager/base.html' %}
+{% block title %}Khuyến mãi | No Name Milk Tea{% endblock %}
+
+{% block manager_content %}
+<section class="manager-page-heading">
+  <div>
+    <p class="eyebrow">ƯU ĐÃI · VOUCHER</p>
+    <h1>Quản lý mã khuyến mãi</h1>
+    <p class="manager-subtitle">Thiết lập mã giảm giá áp dụng khi thu ngân thanh toán đơn hàng.</p>
+  </div>
+  <div class="manager-page-heading__actions">
+    <a class="manager-button manager-button--primary" href="{% url 'manager-promotion-create' %}">+ Tạo mã khuyến mãi</a>
+  </div>
+</section>
+
+<section class="manager-card manager-filter-card">
+  <form method="get" class="manager-filter-form">
+    <div class="manager-field">
+      <label>Trạng thái</label>
+      {{ filter_form.state }}
+    </div>
+    <div class="manager-field">
+      <label>Tìm kiếm</label>
+      {{ filter_form.keyword }}
+    </div>
+    <div></div>
+    <button class="manager-button manager-button--primary" type="submit">Lọc</button>
+  </form>
+</section>
+
+<section class="manager-card">
+  {% if promotions %}
+    <div class="manager-table-scroll">
+      <table class="manager-table">
+        <thead>
+          <tr>
+            <th>Mã code</th>
+            <th>Chương trình</th>
+            <th>Mức giảm</th>
+            <th>Đơn tối thiểu</th>
+            <th>Hiệu lực</th>
+            <th>Lượt dùng</th>
+            <th>Trạng thái</th>
+            <th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in promotions %}
+            <tr>
+              <td><strong>{{ p.promo_code }}</strong></td>
+              <td>
+                <strong>{{ p.promo_name }}</strong>
+                {% if p.discount_type == 'PERCENT' %}
+                  <div class="manager-muted">Tối đa: {{ p.max_discount_formatted }}</div>
+                {% endif %}
+              </td>
+              <td><strong>{{ p.discount_label }}</strong></td>
+              <td>{{ p.min_order_formatted }}</td>
+              <td>{{ p.start_date|date:'d/m/Y' }} – {{ p.end_date|date:'d/m/Y' }}</td>
+              <td>{{ p.usage_label }}</td>
+              <td>
+                {% if not p.is_active %}
+                  <span class="manager-status manager-status--rejected">Đang tắt</span>
+                {% elif p.is_expired %}
+                  <span class="manager-status manager-status--rejected">Hết hạn</span>
+                {% elif p.is_upcoming %}
+                  <span class="manager-status manager-status--pending">Sắp chạy</span>
+                {% else %}
+                  <span class="manager-status manager-status--approved">Đang áp dụng</span>
+                {% endif %}
+              </td>
+              <td>
+                <a class="manager-text-link" href="{% url 'manager-promotion-edit' p.promotion_id %}">Sửa</a>
+                &nbsp;·&nbsp;
+                <form method="post" action="{% url 'manager-promotion-toggle' p.promotion_id %}" style="display:inline;">
+                  {% csrf_token %}
+                  <button class="manager-text-link" type="submit" style="background:none;border:0;cursor:pointer;">
+                    {% if p.is_active %}Tắt{% else %}Bật{% endif %}
+                  </button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="manager-empty manager-empty--compact">Chưa có chương trình khuyến mãi nào.</div>
+  {% endif %}
+</section>
+{% endblock %}

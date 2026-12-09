@@ -1,0 +1,136 @@
+{% extends 'Manager/base.html' %} {% block title %}Phiếu nhập / Xuất hủy kho |
+No Name Milk Tea{% endblock %} {% block manager_content %}
+<section class="manager-page-heading">
+  <div>
+    <p class="eyebrow">KHO NGUYÊN LIỆU</p>
+    <h1>Phiếu nhập &amp; Xuất hủy kho</h1>
+    <p class="manager-subtitle">
+      Tạo phiếu nháp, nhập chi tiết nguyên liệu và chốt phiếu để tự động
+      cộng/trừ tồn kho.
+    </p>
+  </div>
+</section>
+
+<div class="manager-form-actions" style="margin-bottom: 18px; flex-wrap: wrap">
+  <a
+    class="manager-button manager-button--secondary"
+    href="{% url 'manager-inventory' %}"
+    >Tồn kho nguyên liệu</a
+  >
+  <a
+    class="manager-button manager-button--primary"
+    href="{% url 'manager-stock-vouchers' %}"
+    >Phiếu nhập / Xuất hủy</a
+  >
+  <a
+    class="manager-button manager-button--secondary"
+    href="{% url 'manager-stock-movements' %}"
+    >Lịch sử biến động kho</a
+  >
+</div>
+
+<section class="manager-card manager-filter-card">
+  <div class="manager-section-heading">
+    <div>
+      <h2>Tạo phiếu kho mới</h2>
+      <p>Phiếu mới tạo sẽ ở trạng thái Nháp cho đến khi bạn bấm Chốt phiếu.</p>
+    </div>
+  </div>
+  <form
+    method="post"
+    action="{% url 'manager-stock-voucher-create' %}"
+    class="manager-filter-form"
+  >
+    {% csrf_token %}
+    <div class="manager-field">
+      <label for="{{ create_form.voucher_type.id_for_label }}"
+        >Loại phiếu</label
+      >
+      {{ create_form.voucher_type }}
+    </div>
+    <div class="manager-field">
+      <label for="{{ create_form.note.id_for_label }}">Ghi chú / Lý do</label>
+      {{ create_form.note }}
+    </div>
+    <div></div>
+    <button class="manager-button manager-button--primary" type="submit">
+      + Tạo phiếu nháp
+    </button>
+  </form>
+</section>
+
+<section class="manager-card manager-filter-card">
+  <form method="get" class="manager-filter-form">
+    <div class="manager-field">
+      <label>Loại phiếu</label>
+      {{ filter_form.voucher_type }}
+    </div>
+    <div class="manager-field">
+      <label>Trạng thái</label>
+      {{ filter_form.status }}
+    </div>
+    <div></div>
+    <button class="manager-button manager-button--secondary" type="submit">
+      Lọc phiếu
+    </button>
+  </form>
+</section>
+
+<section class="manager-card">
+  {% if vouchers %}
+  <div class="manager-table-wrap">
+    <table class="manager-table">
+      <thead>
+        <tr>
+          <th>Mã phiếu</th>
+          <th>Loại</th>
+          <th>Người lập</th>
+          <th>Số mặt hàng</th>
+          <th>Tổng giá trị</th>
+          <th>Trạng thái</th>
+          <th>Thời gian tạo</th>
+          <th>Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for v in vouchers %}
+        <tr>
+          <td><strong>#{{ v.import_id }}</strong></td>
+          <td>{{ v.type_label }}</td>
+          <td>{{ v.staff_name }}</td>
+          <td>{{ v.item_count }}</td>
+          <td><strong>{{ v.total_cost_formatted }}</strong></td>
+          <td>
+            {% if v.status == 'Hoàn thành' %}
+            <span class="manager-status manager-status--approved"
+              >Hoàn thành</span
+            >
+            {% elif v.status == 'Nháp' %}
+            <span class="manager-status manager-status--pending">Nháp</span>
+            {% else %}
+            <span class="manager-status manager-status--rejected">Đã hủy</span>
+            {% endif %}
+          </td>
+          <td>{{ v.created_at|date:'d/m/Y H:i' }}</td>
+          <td>
+                <a
+                  class="manager-text-link"
+                  href="{% url 'manager-stock-voucher-detail' v.import_id %}"
+                >
+                  {% if v.status == 'Nháp' %}
+                    Nhập chi tiết
+                  {% else %}
+                    Xem phiếu
+                  {% endif %}
+                </a>
+              </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="manager-empty manager-empty--compact">Chưa có phiếu kho nào.</div>
+  {% endif %}
+</section>
+{% endblock %}

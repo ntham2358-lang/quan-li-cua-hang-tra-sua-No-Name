@@ -1,0 +1,77 @@
+{% extends 'Manager/base.html' %}
+{% block title %}Lịch sử biến động kho | No Name Milk Tea{% endblock %}
+
+{% block manager_content %}
+<section class="manager-page-heading">
+  <div>
+    <p class="eyebrow">KHO NGUYÊN LIỆU</p>
+    <h1>Lịch sử biến động kho</h1>
+    <p class="manager-subtitle">Sổ cái theo dõi toàn bộ lượt nhập kho, xuất hủy và trừ kho khi bán hàng.</p>
+  </div>
+</section>
+
+<div class="manager-form-actions" style="margin-bottom: 18px; flex-wrap: wrap;">
+  <a class="manager-button manager-button--secondary" href="{% url 'manager-inventory' %}">Tồn kho nguyên liệu</a>
+  <a class="manager-button manager-button--secondary" href="{% url 'manager-stock-vouchers' %}">Phiếu nhập / Xuất hủy</a>
+  <a class="manager-button manager-button--primary" href="{% url 'manager-stock-movements' %}">Lịch sử biến động kho</a>
+</div>
+
+<section class="manager-card manager-filter-card">
+  <form method="get" class="manager-filter-form">
+    <div class="manager-field">
+      <label>Nguyên liệu</label>
+      <select name="ingredient_id">
+        <option value="">Tất cả nguyên liệu</option>
+        {% for ing in ingredients %}
+          <option value="{{ ing.ingredient_id }}" {% if filter_form.ingredient_id.value|stringformat:"s" == ing.ingredient_id|stringformat:"s" %}selected{% endif %}>{{ ing.ingredient_name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="manager-field">
+      <label>Loại biến động</label>
+      {{ filter_form.movement_type }}
+    </div>
+    <div></div>
+    <button class="manager-button manager-button--primary" type="submit">Lọc lịch sử</button>
+  </form>
+</section>
+
+<section class="manager-card">
+  {% if movements %}
+    <div class="manager-table-wrap">
+      <table class="manager-table">
+        <thead>
+          <tr>
+            <th>Thời gian</th>
+            <th>Nguyên liệu</th>
+            <th>Loại</th>
+            <th>Biến động</th>
+            <th>Chứng từ</th>
+            <th>Ghi chú</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in movements %}
+            <tr>
+              <td>{{ m.created_at|date:'d/m/Y H:i' }}</td>
+              <td><strong>{{ m.ingredient_name }}</strong></td>
+              <td>{{ m.type_label }}</td>
+              <td>
+                {% if m.is_positive %}
+                  <span class="manager-status manager-status--approved">{{ m.qty_change_label }} {{ m.unit }}</span>
+                {% else %}
+                  <span class="manager-status manager-status--rejected">{{ m.qty_change_label }} {{ m.unit }}</span>
+                {% endif %}
+              </td>
+              <td>{% if m.reference_id %}#{{ m.reference_id }}{% else %}—{% endif %}</td>
+              <td>{{ m.note|default:'—' }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="manager-empty manager-empty--compact">Chưa có biến động kho nào được ghi nhận.</div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -463,37 +463,3 @@ def manager_recipes(request):
     )
 
 
-@manager_required
-def manager_reports(request):
-    return render(
-        request,
-        'Manager/placeholder.html',
-        {
-            'account': request.staff_account,
-            'active_section': 'reports',
-            'page_title': 'Báo cáo doanh thu & tồn kho',
-            'page_eyebrow': 'BÁO CÁO',
-            'page_description': (
-                'Xem báo cáo doanh thu theo khoảng thời gian và tình hình tồn kho. '
-                'Chức năng chi tiết sẽ được triển khai ở bước tiếp theo.'
-            ),
-        },
-    )
-
-
-@manager_required
-def manager_approvals(request):
-    return render(
-        request,
-        'Manager/placeholder.html',
-        {
-            'account': request.staff_account,
-            'active_section': 'approvals',
-            'page_title': 'Gửi yêu cầu phê duyệt',
-            'page_eyebrow': 'PHÊ DUYỆT',
-            'page_description': (
-                'Tạo và theo dõi các yêu cầu gửi lên Chủ cửa hàng (Owner). '
-                'Chức năng chi tiết sẽ được triển khai ở bước tiếp theo.'
-            ),
-        },
-    )

@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#f7f8f6" />
     <title>{% block title %}Manager | No Name Milk Tea{% endblock %}</title>
-    <link rel="stylesheet" href="{% static 'css/manager.css' %}?v=20261209" />
+    <link rel="stylesheet" href="{% static 'css/manager.css' %}?v=20261210" />
     {% block extra_head %}{% endblock %}
   </head>
   <body class="manager-app">
@@ -59,20 +59,29 @@
         </a>
       </nav>
 
-      <p class="manager-sidebar__label" style="margin-top: 18px">KHO</p>
-      <nav class="manager-nav" aria-label="Kho">
+      <p class="manager-sidebar__label" style="margin-top: 18px">
+        THỰC ĐƠN &amp; KHO
+      </p>
+      <nav class="manager-nav" aria-label="Thực đơn và Kho">
+        <a
+          class="manager-nav__link {% if active_section == 'menu' %}is-active{% endif %}"
+          href="{% url 'manager-menu' %}"
+        >
+          <span class="manager-nav__icon" aria-hidden="true">06</span>
+          <span>Thực đơn &amp; Topping</span>
+        </a>
         <a
           class="manager-nav__link {% if active_section == 'inventory' %}is-active{% endif %}"
           href="{% url 'manager-inventory' %}"
         >
-          <span class="manager-nav__icon" aria-hidden="true">06</span>
+          <span class="manager-nav__icon" aria-hidden="true">07</span>
           <span>Kho &amp; Nguyên liệu</span>
         </a>
         <a
           class="manager-nav__link {% if active_section == 'recipes' %}is-active{% endif %}"
           href="{% url 'manager-recipes' %}"
         >
-          <span class="manager-nav__icon" aria-hidden="true">07</span>
+          <span class="manager-nav__icon" aria-hidden="true">08</span>
           <span>Công thức</span>
         </a>
       </nav>
@@ -85,15 +94,34 @@
           class="manager-nav__link {% if active_section == 'reports' %}is-active{% endif %}"
           href="{% url 'manager-reports' %}"
         >
-          <span class="manager-nav__icon" aria-hidden="true">08</span>
+          <span class="manager-nav__icon" aria-hidden="true">09</span>
           <span>Báo cáo</span>
         </a>
         <a
           class="manager-nav__link {% if active_section == 'approvals' %}is-active{% endif %}"
           href="{% url 'manager-approvals' %}"
         >
-          <span class="manager-nav__icon" aria-hidden="true">09</span>
+          <span class="manager-nav__icon" aria-hidden="true">10</span>
           <span>Gửi yêu cầu duyệt</span>
+        </a>
+      </nav>
+      <p class="manager-sidebar__label" style="margin-top: 18px">
+        KHÁCH HÀNG &amp; ƯU ĐÃI
+      </p>
+      <nav class="manager-nav" aria-label="Khách hàng và khuyến mãi">
+        <a
+          class="manager-nav__link {% if active_section == 'customers' %}is-active{% endif %}"
+          href="{% url 'manager-customers' %}"
+        >
+          <span class="manager-nav__icon" aria-hidden="true">11</span>
+          <span>Khách hàng</span>
+        </a>
+        <a
+          class="manager-nav__link {% if active_section == 'promotions' %}is-active{% endif %}"
+          href="{% url 'manager-promotions' %}"
+        >
+          <span class="manager-nav__icon" aria-hidden="true">12</span>
+          <span>Khuyến mãi</span>
         </a>
       </nav>
 
