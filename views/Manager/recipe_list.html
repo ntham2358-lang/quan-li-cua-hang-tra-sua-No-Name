@@ -1,0 +1,239 @@
+{% extends 'Manager/base.html' %} {% block title %}Công thức pha chế | No Name
+Milk Tea{% endblock %} {% block manager_content %}
+<section class="manager-page-heading">
+  <div>
+    <p class="eyebrow">ĐỊNH LƯỢNG NGUYÊN LIỆU</p>
+    <h1>Công thức pha chế</h1>
+    <p class="manager-subtitle">
+      Khai báo nguyên liệu tiêu hao cho từng Sản phẩm + Size và từng Topping để
+      hệ thống tự trừ kho khi thu ngân thanh toán.
+    </p>
+  </div>
+</section>
+
+{% if missing_drinks or missing_toppings %}
+<section
+  class="manager-card"
+  style="margin-bottom: 18px; border-left: 4px solid var(--color-warning)"
+>
+  <div class="manager-section-heading" style="margin-bottom: 10px">
+    <div>
+      <h2>Cảnh báo thiếu công thức ({{ missing_total }})</h2>
+      <p>
+        Các món/topping đang bán dưới đây chưa có định lượng — thu ngân sẽ không
+        thể thanh toán nếu khách đặt.
+      </p>
+    </div>
+  </div>
+  <div style="display: flex; flex-wrap: wrap; gap: 8px">
+    {% for item in missing_drinks %}
+    <a
+      class="manager-status manager-status--pending"
+      style="text-decoration: none"
+      href="{% url 'manager-recipes' %}?mode=drink&product_id={{ item.product_id }}&size_id={{ item.size_id }}"
+    >
+      {{ item.product_name }} (Size {{ item.size_name }})
+    </a>
+    {% endfor %} {% for item in missing_toppings %}
+    <a
+      class="manager-status manager-status--pending"
+      style="text-decoration: none"
+      href="{% url 'manager-recipes' %}?mode=topping&topping_id={{ item.topping_id }}"
+    >
+      Topping: {{ item.topping_name }}
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<div class="manager-form-actions" style="margin-bottom: 18px">
+  <a
+    class="manager-button {% if mode == 'drink' %}manager-button--primary{% else %}manager-button--secondary{% endif %}"
+    href="{% url 'manager-recipes' %}?mode=drink"
+    >Công thức Đồ uống</a
+  >
+  <a
+    class="manager-button {% if mode == 'topping' %}manager-button--primary{% else %}manager-button--secondary{% endif %}"
+    href="{% url 'manager-recipes' %}?mode=topping"
+    >Công thức Topping</a
+  >
+</div>
+
+<section class="manager-card manager-filter-card">
+  <form method="get" class="manager-filter-form">
+    <input type="hidden" name="mode" value="{{ mode }}" />
+    {% if mode == 'drink' %}
+    <div class="manager-field">
+      <label>Sản phẩm</label>
+      <select name="product_id">
+        {% for p in products %}
+        <option
+          value="{{ p.product_id }}"
+          {%
+          if
+          selected_product_id=""
+          ="p.product_id"
+          %}selected{%
+          endif
+          %}
+        >
+          {{ p.product_name }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="manager-field">
+      <label>Size</label>
+      <select name="size_id">
+        {% for s in sizes %}
+        <option
+          value="{{ s.size_id }}"
+          {%
+          if
+          selected_size_id=""
+          ="s.size_id"
+          %}selected{%
+          endif
+          %}
+        >
+          Size {{ s.size_name }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div></div>
+    {% else %}
+    <div class="manager-field">
+      <label>Topping</label>
+      <select name="topping_id">
+        {% for t in toppings %}
+        <option
+          value="{{ t.topping_id }}"
+          {%
+          if
+          selected_topping_id=""
+          ="t.topping_id"
+          %}selected{%
+          endif
+          %}
+        >
+          {{ t.topping_name }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div></div>
+    <div></div>
+    {% endif %}
+    <button class="manager-button manager-button--primary" type="submit">
+      Xem công thức
+    </button>
+  </form>
+</section>
+
+{% if has_selection %}
+<section class="manager-card manager-filter-card">
+  <div class="manager-section-heading">
+    <div>
+      <h2>Thêm / Cập nhật định lượng nguyên liệu</h2>
+      <p>
+        Nếu nguyên liệu đã có trong công thức, hệ thống sẽ tự cập nhật lại định
+        lượng mới.
+      </p>
+    </div>
+  </div>
+  <form
+    method="post"
+    action="{% if mode == 'drink' %}{% url 'manager-recipe-save-drink' %}{% else %}{% url 'manager-recipe-save-topping' %}{% endif %}"
+    class="manager-filter-form"
+  >
+    {% csrf_token %} {% if mode == 'drink' %}
+    <input type="hidden" name="product_id" value="{{ selected_product_id }}" />
+    <input type="hidden" name="size_id" value="{{ selected_size_id }}" />
+    {% else %}
+    <input type="hidden" name="topping_id" value="{{ selected_topping_id }}" />
+    {% endif %}
+    <div class="manager-field">
+      <label>Nguyên liệu</label>
+      <select name="ingredient_id" required>
+        <option value="">— Chọn nguyên liệu —</option>
+        {% for ing in ingredients %}
+        <option value="{{ ing.ingredient_id }}">
+          {{ ing.ingredient_name }} ({{ ing.unit }})
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="manager-field">
+      <label>Định lượng tiêu hao</label>
+      <input
+        type="number"
+        name="quantity_required"
+        step="0.001"
+        min="0.001"
+        placeholder="VD: 15 hoặc 120"
+        required
+      />
+    </div>
+    <div></div>
+    <button class="manager-button manager-button--primary" type="submit">
+      Lưu định lượng
+    </button>
+  </form>
+</section>
+
+<section class="manager-card">
+  {% if recipe_rows %}
+  <div class="manager-table-wrap">
+    <table class="manager-table">
+      <thead>
+        <tr>
+          <th>Nguyên liệu</th>
+          <th>Định lượng</th>
+          <th>Đơn vị</th>
+          <th>Tồn kho hiện tại</th>
+          <th>Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in recipe_rows %}
+        <tr>
+          <td><strong>{{ row.ingredient_name }}</strong></td>
+          <td><strong>{{ row.qty_label }}</strong></td>
+          <td>{{ row.unit }}</td>
+          <td>{{ row.stock_label }} {{ row.unit }}</td>
+          <td>
+            <form
+              method="post"
+              action="{% url 'manager-recipe-delete' row.recipe_id %}"
+              onsubmit="return confirm('Xóa nguyên liệu này khỏi công thức?');"
+              style="display: inline"
+            >
+              {% csrf_token %}
+              <input
+                type="hidden"
+                name="next_query"
+                value="{% if mode == 'drink' %}?mode=drink&product_id={{ selected_product_id }}&size_id={{ selected_size_id }}{% else %}?mode=topping&topping_id={{ selected_topping_id }}{% endif %}"
+              />
+              <button
+                class="manager-button manager-button--danger"
+                type="submit"
+                style="min-height: 32px; font-size: 11px"
+              >
+                Xóa
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="manager-empty manager-empty--compact">
+    Chưa khai báo nguyên liệu nào cho mục này.
+  </div>
+  {% endif %}
+</section>
+{% endif %} {% endblock %}

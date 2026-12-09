@@ -1,0 +1,91 @@
+{% extends 'Manager/base.html' %}
+{% block title %}Khách hàng thành viên | No Name Milk Tea{% endblock %}
+
+{% block manager_content %}
+<section class="manager-page-heading">
+  <div>
+    <p class="eyebrow">CRM · KHÁCH HÀNG</p>
+    <h1>Khách hàng thành viên</h1>
+    <p class="manager-subtitle">Quản lý danh sách khách hàng thân thiết, tra cứu số điểm tích lũy và lịch sử đổi điểm.</p>
+  </div>
+</section>
+
+<section class="manager-metrics">
+  <article class="manager-metric manager-metric--revenue">
+    <div class="manager-metric__top"><span>Tổng khách thành viên</span></div>
+    <strong class="manager-metric__value">{{ summary.total_customers|default:0 }}</strong>
+    <span class="manager-metric__hint">Đã đăng ký theo số điện thoại</span>
+  </article>
+  <article class="manager-metric">
+    <div class="manager-metric__top"><span>Tổng điểm đang lưu hành</span></div>
+    <strong class="manager-metric__value">{{ summary.total_points|default:0 }}</strong>
+    <span class="manager-metric__hint">Điểm khả dụng trên toàn hệ thống</span>
+  </article>
+</section>
+
+<section class="manager-card manager-filter-card">
+  <div class="manager-section-heading">
+    <div><h2>Thêm khách hàng nhanh</h2></div>
+  </div>
+  <form method="post" action="{% url 'manager-customer-create' %}" class="manager-filter-form">
+    {% csrf_token %}
+    <div class="manager-field">
+      <label for="{{ create_form.full_name.id_for_label }}">Họ và tên</label>
+      {{ create_form.full_name }}
+    </div>
+    <div class="manager-field">
+      <label for="{{ create_form.phone.id_for_label }}">Số điện thoại</label>
+      {{ create_form.phone }}
+    </div>
+    <div></div>
+    <button class="manager-button manager-button--primary" type="submit">+ Thêm khách hàng</button>
+  </form>
+</section>
+
+<section class="manager-card manager-filter-card">
+  <form method="get" class="manager-filter-form">
+    <div class="manager-field">
+      <label for="{{ filter_form.keyword.id_for_label }}">Tìm khách hàng</label>
+      {{ filter_form.keyword }}
+    </div>
+    <div></div>
+    <div></div>
+    <button class="manager-button manager-button--secondary" type="submit">Tìm kiếm</button>
+  </form>
+</section>
+
+<section class="manager-card">
+  {% if customers %}
+    <div class="manager-table-scroll">
+      <table class="manager-table">
+        <thead>
+          <tr>
+            <th>Khách hàng</th>
+            <th>Số điện thoại</th>
+            <th>Điểm tích lũy</th>
+            <th>Số đơn hàng</th>
+            <th>Ngày đăng ký</th>
+            <th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in customers %}
+            <tr>
+              <td><strong>{{ c.full_name }}</strong></td>
+              <td>{{ c.phone }}</td>
+              <td><span class="manager-status manager-status--approved">{{ c.points }} điểm</span></td>
+              <td>{{ c.order_count }}</td>
+              <td>{{ c.created_at|date:'d/m/Y' }}</td>
+              <td>
+                <a class="manager-text-link" href="{% url 'manager-customer-detail' c.customer_id %}">Chi tiết &amp; Điểm</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="manager-empty manager-empty--compact">Chưa có khách hàng thành viên nào.</div>
+  {% endif %}
+</section>
+{% endblock %}

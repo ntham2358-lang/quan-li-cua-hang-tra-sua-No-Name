@@ -1,0 +1,148 @@
+{% extends 'Manager/base.html' %}
+{% block title %}Gửi yêu cầu phê duyệt | No Name Milk Tea{% endblock %}
+
+{% block manager_content %}
+<section class="manager-page-heading">
+  <div>
+    <p class="eyebrow">PHÊ DUYỆT · GỬI OWNER</p>
+    <h1>Yêu cầu phê duyệt</h1>
+    <p class="manager-subtitle">Gửi yêu cầu hủy hóa đơn, nhập hàng lớn hoặc sửa giá lên Chủ cửa hàng và theo dõi kết quả xử lý.</p>
+  </div>
+</section>
+
+<section class="manager-metrics">
+  <article class="manager-metric">
+    <div class="manager-metric__top">
+      <span>Đang chờ duyệt</span>
+      <span class="manager-metric__icon manager-metric__icon--orange">!</span>
+    </div>
+    <strong class="manager-metric__value">{{ summary.pending_count|default:0 }}</strong>
+    <span class="manager-metric__hint">Chờ Owner xem xét</span>
+  </article>
+  <article class="manager-metric manager-metric--revenue">
+    <div class="manager-metric__top">
+      <span>Đã duyệt</span>
+      <span class="manager-metric__icon">✓</span>
+    </div>
+    <strong class="manager-metric__value">{{ summary.approved_count|default:0 }}</strong>
+    <span class="manager-metric__hint">Được Chủ cửa hàng chấp thuận</span>
+  </article>
+  <article class="manager-metric">
+    <div class="manager-metric__top">
+      <span>Từ chối</span>
+      <span class="manager-metric__icon manager-metric__icon--blue">×</span>
+    </div>
+    <strong class="manager-metric__value">{{ summary.rejected_count|default:0 }}</strong>
+    <span class="manager-metric__hint">Không được duyệt</span>
+  </article>
+</section>
+
+<section class="manager-card" style="margin-bottom: 18px;">
+  <div class="manager-section-heading">
+    <div>
+      <h2>Tạo yêu cầu gửi Chủ cửa hàng</h2>
+      <p>Yêu cầu sẽ hiển thị ngay tại mục Phê duyệt trên giao diện Owner.</p>
+    </div>
+  </div>
+  <form method="post" action="{% url 'manager-approval-create' %}">
+    {% csrf_token %}
+    <div class="manager-form-grid">
+      <div class="manager-field">
+        <label for="{{ create_form.request_type.id_for_label }}">Loại yêu cầu</label>
+        {{ create_form.request_type }}
+      </div>
+      <div class="manager-field">
+        <label for="{{ create_form.reference_id.id_for_label }}">Mã tham chiếu (tùy chọn)</label>
+        {{ create_form.reference_id }}
+      </div>
+      <div class="manager-field manager-field--full">
+        <label for="{{ create_form.content.id_for_label }}">Nội dung chi tiết &amp; lý do</label>
+        {{ create_form.content }}
+      </div>
+    </div>
+    <div class="manager-form-actions" style="margin-top: 14px; justify-content: flex-end;">
+      <button class="manager-button manager-button--primary" type="submit">Gửi yêu cầu duyệt</button>
+    </div>
+  </form>
+</section>
+
+<section class="manager-card manager-filter-card">
+  <form method="get" class="manager-filter-form">
+    <div class="manager-field">
+      <label>Trạng thái</label>
+      {{ filter_form.status }}
+    </div>
+    <div class="manager-field">
+      <label>Loại yêu cầu</label>
+      {{ filter_form.request_type }}
+    </div>
+    <div></div>
+    <button class="manager-button manager-button--secondary" type="submit">Lọc danh sách</button>
+  </form>
+</section>
+
+<section class="manager-card">
+  <div class="manager-section-heading">
+    <div>
+      <h2>Danh sách yêu cầu đã gửi</h2>
+      <p>{{ requests_list|length }} yêu cầu gần nhất</p>
+    </div>
+  </div>
+
+  {% if requests_list %}
+    <div class="manager-table-wrap">
+      <table class="manager-table">
+        <thead>
+          <tr>
+            <th>Yêu cầu</th>
+            <th>Nội dung</th>
+            <th>Người gửi</th>
+            <th>Trạng thái</th>
+            <th>Phản hồi từ Owner</th>
+            <th>Thời gian</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in requests_list %}
+            <tr>
+              <td>
+                <strong>#{{ item.request_id }} · {{ item.request_type }}</strong>
+                {% if item.reference_id %}
+                  <div class="manager-muted">Tham chiếu: #{{ item.reference_id }}</div>
+                {% endif %}
+              </td>
+              <td>{{ item.content }}</td>
+              <td>{{ item.requester_name }}</td>
+              <td>
+                {% if item.status == 'Đã duyệt' %}
+                  <span class="manager-status manager-status--approved">Đã duyệt</span>
+                {% elif item.status == 'Chờ duyệt' %}
+                  <span class="manager-status manager-status--pending">Chờ duyệt</span>
+                {% else %}
+                  <span class="manager-status manager-status--rejected">Từ chối</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if item.reviewer_name %}
+                  <strong>{{ item.reviewer_name }}</strong>
+                  <div class="manager-muted">{{ item.resolution_note|default:'Không có ghi chú' }}</div>
+                {% else %}
+                  <span class="manager-muted">Chưa xử lý</span>
+                {% endif %}
+              </td>
+              <td>
+                <div>Gửi: {{ item.created_at|date:'d/m/Y H:i' }}</div>
+                {% if item.resolved_at %}
+                  <div class="manager-muted">Xử lý: {{ item.resolved_at|date:'d/m/Y H:i' }}</div>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="manager-empty manager-empty--compact">Chưa có yêu cầu phê duyệt nào.</div>
+  {% endif %}
+</section>
+{% endblock %}

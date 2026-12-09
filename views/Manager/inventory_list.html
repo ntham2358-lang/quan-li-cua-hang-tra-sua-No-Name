@@ -1,0 +1,165 @@
+{% extends 'Manager/base.html' %} {% block title %}Kho & Nguyên liệu | No Name
+Milk Tea{% endblock %} {% block manager_content %}
+<section class="manager-page-heading">
+  <div>
+    <p class="eyebrow">KHO NGUYÊN LIỆU</p>
+    <h1>Quản lý tồn kho &amp; Nguyên liệu</h1>
+    <p class="manager-subtitle">
+      Theo dõi định mức tồn tối thiểu và danh sách nguyên liệu dùng cho công
+      thức pha chế.
+    </p>
+  </div>
+  <div class="manager-page-heading__actions">
+    <a
+      class="manager-button manager-button--primary"
+      href="{% url 'manager-ingredient-create' %}"
+      >+ Thêm nguyên liệu</a
+    >
+  </div>
+</section>
+
+<div class="manager-form-actions" style="margin-bottom: 18px; flex-wrap: wrap">
+  <a
+    class="manager-button manager-button--primary"
+    href="{% url 'manager-inventory' %}"
+    >Tồn kho nguyên liệu</a
+  >
+  <a
+    class="manager-button manager-button--secondary"
+    href="{% url 'manager-stock-vouchers' %}"
+    >Phiếu nhập / Xuất hủy</a
+  >
+  <a
+    class="manager-button manager-button--secondary"
+    href="{% url 'manager-stock-movements' %}"
+    >Lịch sử biến động kho</a
+  >
+</div>
+
+<section class="manager-metrics">
+  <article class="manager-metric manager-metric--revenue">
+    <div class="manager-metric__top">
+      <span>Tổng nguyên liệu</span><span class="manager-metric__icon">#</span>
+    </div>
+    <strong class="manager-metric__value"
+      >{{ summary.total_ingredients|default:0 }}</strong
+    >
+    <span class="manager-metric__hint"
+      >Đang hoạt động: {{ summary.active_ingredients|default:0 }}</span
+    >
+  </article>
+  <article class="manager-metric">
+    <div class="manager-metric__top">
+      <span>Cảnh báo sắp hết</span
+      ><span class="manager-metric__icon manager-metric__icon--orange">!</span>
+    </div>
+    <strong class="manager-metric__value"
+      >{{ summary.low_stock_count|default:0 }}</strong
+    >
+    <a
+      class="manager-metric__hint manager-inline-link"
+      href="{% url 'manager-inventory' %}?stock_state=low"
+      >Lọc nguyên liệu cần nhập</a
+    >
+  </article>
+  <article class="manager-metric">
+    <div class="manager-metric__top">
+      <span>Định lượng công thức</span
+      ><span class="manager-metric__icon manager-metric__icon--blue">R</span>
+    </div>
+    <strong class="manager-metric__value">Recipes</strong>
+    <a
+      class="manager-metric__hint manager-inline-link"
+      href="{% url 'manager-recipes' %}"
+      >Mở bảng công thức pha chế</a
+    >
+  </article>
+</section>
+
+<section class="manager-card manager-filter-card">
+  <form method="get" class="manager-filter-form">
+    <div class="manager-field">
+      <label for="{{ filter_form.keyword.id_for_label }}"
+        >Tìm nguyên liệu</label
+      >
+      {{ filter_form.keyword }}
+    </div>
+    <div class="manager-field">
+      <label for="{{ filter_form.stock_state.id_for_label }}">Tình trạng</label>
+      {{ filter_form.stock_state }}
+    </div>
+    <div></div>
+    <button class="manager-button manager-button--primary" type="submit">
+      Lọc
+    </button>
+  </form>
+</section>
+
+<section class="manager-card">
+  {% if ingredients %}
+  <div class="manager-table-wrap">
+    <table class="manager-table">
+      <thead>
+        <tr>
+          <th>Nguyên liệu</th>
+          <th>Đơn vị</th>
+          <th>Tồn kho</th>
+          <th>Ngưỡng cảnh báo</th>
+          <th>Tình trạng</th>
+          <th>Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in ingredients %}
+        <tr>
+          <td><strong>{{ item.ingredient_name }}</strong></td>
+          <td>{{ item.unit }}</td>
+          <td><strong>{{ item.stock_label }}</strong></td>
+          <td>{{ item.threshold_label }}</td>
+          <td>
+            {% if not item.is_active %}
+            <span class="manager-status manager-status--rejected"
+              >Ngừng dùng</span
+            >
+            {% elif item.is_low_stock %}
+            <span class="manager-status manager-status--pending"
+              >Sắp hết hàng</span
+            >
+            {% else %}
+            <span class="manager-status manager-status--approved">Đủ hàng</span>
+            {% endif %}
+          </td>
+          <td class="manager-table-actions">
+            <a
+              class="manager-text-link"
+              href="{% url 'manager-ingredient-edit' item.ingredient_id %}"
+              >Sửa</a
+            >
+            &nbsp;·&nbsp;
+            <form
+              method="post"
+              action="{% url 'manager-ingredient-toggle' item.ingredient_id %}"
+              style="display: inline"
+            >
+              {% csrf_token %}
+              <button
+                class="manager-text-link"
+                type="submit"
+                style="background: none; border: 0; cursor: pointer"
+              >
+                {% if item.is_active %}Ngừng dùng{% else %}Kích hoạt{% endif %}
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="manager-empty manager-empty--compact">
+    Chưa có nguyên liệu nào phù hợp.
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

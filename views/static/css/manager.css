@@ -60,20 +60,23 @@ a {
   display: flex;
   width: 252px;
   flex-direction: column;
-  padding: 26px 18px 18px;
+  padding: 20px 18px 18px;
   border-right: 1px solid var(--manager-border);
   background: var(--manager-surface);
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 
 .manager-brand {
   display: flex;
   align-items: center;
   gap: 11px;
-  margin: 0 0 43px 5px;
+  margin: 0 0 22px 5px;
   color: var(--manager-ink);
   font-size: 17px;
   font-weight: 750;
   text-decoration: none;
+  flex-shrink: 0;
 }
 
 .manager-brand small {
@@ -98,7 +101,7 @@ a {
 }
 
 .manager-sidebar__label {
-  margin: 0 0 10px 12px;
+  margin: 0 0 8px 12px;
   color: var(--color-muted-soft);
   font-size: 10px;
   font-weight: 750;
@@ -107,12 +110,12 @@ a {
 
 .manager-nav {
   display: grid;
-  gap: 5px;
+  gap: 4px;
 }
 
 .manager-nav__link {
   display: flex;
-  min-height: 44px;
+  min-height: 38px;
   align-items: center;
   gap: 11px;
   padding: 0 11px;
@@ -139,6 +142,7 @@ a {
   display: grid;
   width: 25px;
   height: 25px;
+  flex-shrink: 0;
   place-items: center;
   border-radius: var(--radius-sm);
   background: var(--color-background);
@@ -170,8 +174,9 @@ a {
   display: grid;
   gap: 15px;
   margin-top: auto;
-  padding: 16px 3px 0;
+  padding: 18px 3px 4px;
   border-top: 1px solid var(--manager-border);
+  flex-shrink: 0;
 }
 
 .manager-user {
@@ -443,6 +448,12 @@ a {
   font-weight: 700;
   text-decoration: none;
 }
+.manager-muted {
+  color: var(--manager-muted);
+  font-size: 11px;
+  margin-top: 3px;
+}
+
 .manager-chart-wrap {
   width: 100%;
   overflow: hidden;
@@ -544,7 +555,8 @@ a {
   color: #9a9faf !important;
   font-size: 10px !important;
 }
-.manager-status {
+.manager-status,
+.manager-badge {
   display: inline-flex;
   align-items: center;
   padding: 5px 8px;
@@ -553,13 +565,19 @@ a {
   font-weight: 700;
   white-space: nowrap;
 }
-.manager-status--pending {
+.manager-status--pending,
+.manager-badge--pending {
   background: #fff4e5;
   color: #a96715;
 }
-.manager-status--approved {
+.manager-status--approved,
+.manager-badge--done {
   background: #e8f7f0;
   color: #21865f;
+}
+.manager-badge--working {
+  background: #eaf3ff;
+  color: #2b6cb0;
 }
 .manager-status--rejected {
   background: #fff0f0;
@@ -636,9 +654,17 @@ a {
   align-items: end;
   gap: 14px;
 }
+.manager-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
 .manager-field {
   display: grid;
   gap: 7px;
+}
+.manager-field--full {
+  grid-column: 1 / -1;
 }
 .manager-field label {
   color: #535b70;
@@ -662,6 +688,11 @@ a {
   font: inherit;
   font-size: 12px;
 }
+.manager-field input[type="checkbox"] {
+  width: 18px;
+  min-height: 18px;
+  padding: 0;
+}
 .manager-field textarea {
   min-height: 62px;
   resize: vertical;
@@ -672,7 +703,9 @@ a {
   outline: 3px solid rgba(47, 107, 79, 0.25);
   border-color: var(--color-primary);
 }
-.manager-field__error {
+.manager-field__error,
+.manager-field-error {
+  margin: 0;
   color: var(--manager-red);
   font-size: 11px;
 }
@@ -690,6 +723,7 @@ a {
   font: inherit;
   font-size: 11px;
   font-weight: 700;
+  text-decoration: none;
   cursor: pointer;
   transition:
     background 0.15s ease,
@@ -721,7 +755,8 @@ a {
   color: var(--color-primary);
 }
 
-.manager-table-scroll {
+.manager-table-scroll,
+.manager-table-wrap {
   width: 100%;
   overflow-x: auto;
 }
@@ -749,6 +784,9 @@ a {
 }
 .manager-table td strong {
   color: var(--manager-ink);
+}
+.manager-table-actions {
+  white-space: nowrap;
 }
 .manager-table--history td:first-child {
   min-width: 220px;
@@ -917,6 +955,7 @@ a {
     padding: 13px 16px 10px;
     border-right: 0;
     border-bottom: 1px solid var(--manager-border);
+    overflow-y: visible;
   }
   .manager-brand {
     margin: 0 0 14px;
@@ -979,7 +1018,8 @@ a {
   .manager-card {
     padding: 17px;
   }
-  .manager-filter-form {
+  .manager-filter-form,
+  .manager-form-grid {
     grid-template-columns: 1fr;
   }
   .manager-filter-form .manager-button {

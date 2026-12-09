@@ -1,0 +1,222 @@
+{% extends 'Manager/base.html' %}
+{% block title %}Thực đơn | No Name Milk Tea{% endblock %}
+
+{% block manager_content %}
+<section class="manager-page-heading">
+  <div>
+    <p class="eyebrow">THỰC ĐƠN</p>
+    <h1>Quản lý thực đơn &amp; Topping</h1>
+    <p class="manager-subtitle">Quản lý danh mục, sản phẩm, phụ thu size và topping bán tại quầy.</p>
+  </div>
+  <div class="manager-page-heading__actions">
+    {% if active_tab == 'products' %}
+      <a class="manager-button manager-button--primary" href="{% url 'manager-product-create' %}">+ Thêm sản phẩm</a>
+    {% elif active_tab == 'sizes' %}
+      <a class="manager-button manager-button--primary" href="{% url 'manager-size-create' %}">+ Thêm size</a>
+    {% elif active_tab == 'toppings' %}
+      <a class="manager-button manager-button--primary" href="{% url 'manager-topping-create' %}">+ Thêm topping</a>
+    {% endif %}
+  </div>
+</section>
+
+<div class="manager-form-actions" style="margin-bottom: 18px; flex-wrap: wrap;">
+  <a class="manager-button {% if active_tab == 'products' %}manager-button--primary{% else %}manager-button--secondary{% endif %}" href="{% url 'manager-menu' %}?tab=products">Sản phẩm ({{ products|length }})</a>
+  <a class="manager-button {% if active_tab == 'categories' %}manager-button--primary{% else %}manager-button--secondary{% endif %}" href="{% url 'manager-menu' %}?tab=categories">Danh mục ({{ categories|length }})</a>
+  <a class="manager-button {% if active_tab == 'sizes' %}manager-button--primary{% else %}manager-button--secondary{% endif %}" href="{% url 'manager-menu' %}?tab=sizes">Size ({{ sizes|length }})</a>
+  <a class="manager-button {% if active_tab == 'toppings' %}manager-button--primary{% else %}manager-button--secondary{% endif %}" href="{% url 'manager-menu' %}?tab=toppings">Topping ({{ toppings|length }})</a>
+</div>
+
+{% if active_tab == 'products' %}
+  <section class="manager-card manager-filter-card">
+    <form method="get" class="manager-filter-form">
+      <input type="hidden" name="tab" value="products">
+      <div class="manager-field">
+        <label>Danh mục</label>
+        <select name="category_id">
+          <option value="">Tất cả danh mục</option>
+          {% for cat in categories %}
+            <option value="{{ cat.category_id }}" {% if filter_form.category_id.value|stringformat:"s" == cat.category_id|stringformat:"s" %}selected{% endif %}>{{ cat.category_name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="manager-field">
+        <label>Trạng thái</label>
+        {{ filter_form.status }}
+      </div>
+      <div class="manager-field">
+        <label>Tìm kiếm</label>
+        {{ filter_form.keyword }}
+      </div>
+      <button class="manager-button manager-button--primary" type="submit">Lọc</button>
+    </form>
+  </section>
+
+  <section class="manager-card">
+    {% if products %}
+      <div class="manager-table-wrap">
+        <table class="manager-table">
+          <thead>
+            <tr>
+              <th>Tên sản phẩm</th>
+              <th>Danh mục</th>
+              <th>Giá gốc</th>
+              <th>Trạng thái</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in products %}
+              <tr>
+                <td>
+                  <strong>{{ p.product_name }}</strong>
+                  {% if p.description %}<div class="manager-muted">{{ p.description|truncatechars:70 }}</div>{% endif %}
+                </td>
+                <td>{{ p.category_name }}</td>
+                <td><strong>{{ p.price_formatted }}</strong></td>
+                <td>
+                  <span class="manager-status {% if p.status == 'Còn hàng' %}manager-status--approved{% elif p.status == 'Hết hàng' %}manager-status--pending{% else %}manager-status--rejected{% endif %}">
+                    {{ p.status }}
+                  </span>
+                </td>
+                <td class="manager-table-actions">
+                  <a class="manager-text-link" href="{% url 'manager-product-edit' p.product_id %}">Sửa</a>
+                  &nbsp;·&nbsp;
+                  <a class="manager-text-link" href="{% url 'manager-recipes' %}?mode=drink&product_id={{ p.product_id }}">Công thức</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="manager-empty manager-empty--compact">Chưa có sản phẩm phù hợp.</div>
+    {% endif %}
+  </section>
+
+{% elif active_tab == 'categories' %}
+  <section class="manager-card manager-filter-card">
+    <div class="manager-section-heading">
+      <div><h2>Thêm danh mục mới</h2></div>
+    </div>
+    <form method="post" action="{% url 'manager-category-create' %}" class="manager-filter-form">
+      {% csrf_token %}
+      <div class="manager-field">
+        <label for="{{ category_form.category_name.id_for_label }}">Tên danh mục</label>
+        {{ category_form.category_name }}
+      </div>
+      <div class="manager-field">
+        <label for="{{ category_form.description.id_for_label }}">Mô tả</label>
+        {{ category_form.description }}
+      </div>
+      <div></div>
+      <button class="manager-button manager-button--primary" type="submit">+ Thêm danh mục</button>
+    </form>
+  </section>
+
+  <section class="manager-card">
+    <div class="manager-table-wrap">
+      <table class="manager-table">
+        <thead>
+          <tr>
+            <th>Tên danh mục</th>
+            <th>Mô tả</th>
+            <th>Số sản phẩm</th>
+            <th>Trạng thái</th>
+            <th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for cat in categories %}
+            <tr>
+              <td><strong>{{ cat.category_name }}</strong></td>
+              <td>{{ cat.description|default:'—' }}</td>
+              <td>{{ cat.product_count }}</td>
+              <td>
+                <span class="manager-status {% if cat.is_active %}manager-status--approved{% else %}manager-status--rejected{% endif %}">
+                  {% if cat.is_active %}Đang dùng{% else %}Đang ẩn{% endif %}
+                </span>
+              </td>
+              <td>
+                <form method="post" action="{% url 'manager-category-toggle' cat.category_id %}" style="display:inline;">
+                  {% csrf_token %}
+                  <button class="manager-text-link" type="submit" style="background:none;border:0;cursor:pointer;">
+                    {% if cat.is_active %}Ẩn{% else %}Bật lại{% endif %}
+                  </button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+{% elif active_tab == 'sizes' %}
+  <section class="manager-card">
+    <div class="manager-table-wrap">
+      <table class="manager-table">
+        <thead>
+          <tr>
+            <th>Size</th>
+            <th>Phụ thu</th>
+            <th>Trạng thái</th>
+            <th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in sizes %}
+            <tr>
+              <td><strong>{{ s.size_name }}</strong></td>
+              <td>{{ s.extra_price_formatted }}</td>
+              <td>
+                <span class="manager-status {% if s.is_active %}manager-status--approved{% else %}manager-status--rejected{% endif %}">
+                  {% if s.is_active %}Đang áp dụng{% else %}Ngừng áp dụng{% endif %}
+                </span>
+              </td>
+              <td><a class="manager-text-link" href="{% url 'manager-size-edit' s.size_id %}">Sửa</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+{% elif active_tab == 'toppings' %}
+  <section class="manager-card">
+    {% if toppings %}
+      <div class="manager-table-wrap">
+        <table class="manager-table">
+          <thead>
+            <tr>
+              <th>Tên topping</th>
+              <th>Giá bán</th>
+              <th>Trạng thái</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for t in toppings %}
+              <tr>
+                <td><strong>{{ t.topping_name }}</strong></td>
+                <td><strong>{{ t.price_formatted }}</strong></td>
+                <td>
+                  <span class="manager-status {% if t.status == 'Còn hàng' %}manager-status--approved{% elif t.status == 'Hết hàng' %}manager-status--pending{% else %}manager-status--rejected{% endif %}">
+                    {{ t.status }}
+                  </span>
+                </td>
+                <td class="manager-table-actions">
+                  <a class="manager-text-link" href="{% url 'manager-topping-edit' t.topping_id %}">Sửa</a>
+                  &nbsp;·&nbsp;
+                  <a class="manager-text-link" href="{% url 'manager-recipes' %}?mode=topping&topping_id={{ t.topping_id }}">Công thức</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="manager-empty manager-empty--compact">Chưa có topping nào.</div>
+    {% endif %}
+  </section>
+{% endif %}
+{% endblock %}

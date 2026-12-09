@@ -1,0 +1,188 @@
+{% extends 'Manager/base.html' %} {% block title %}Phiếu kho #{{
+voucher.import_id }} | No Name Milk Tea{% endblock %} {% block manager_content
+%}
+<section class="manager-page-heading">
+  <div>
+    <p class="eyebrow">
+      {{ voucher.type_label|upper }} · #{{ voucher.import_id }}
+    </p>
+    <h1>Chi tiết phiếu kho #{{ voucher.import_id }}</h1>
+    <p class="manager-subtitle">
+      Người lập: <strong>{{ voucher.staff_name }}</strong> · Tạo lúc {{
+      voucher.created_at|date:'d/m/Y H:i' }} {% if voucher.posted_at %} · Chốt
+      lúc {{ voucher.posted_at|date:'d/m/Y H:i' }}{% endif %}
+    </p>
+  </div>
+  <div class="manager-page-heading__actions">
+    <a
+      class="manager-button manager-button--secondary"
+      href="{% url 'manager-stock-vouchers' %}"
+      >← Danh sách phiếu</a
+    >
+  </div>
+</section>
+
+<section class="manager-metrics">
+  <article class="manager-metric manager-metric--revenue">
+    <div class="manager-metric__top"><span>Tổng giá trị phiếu</span></div>
+    <strong class="manager-metric__value"
+      >{{ voucher.total_cost_formatted }}</strong
+    >
+    <span class="manager-metric__hint"
+      >{{ details|length }} nguyên liệu trong phiếu</span
+    >
+  </article>
+  <article class="manager-metric">
+    <div class="manager-metric__top"><span>Trạng thái</span></div>
+    <strong class="manager-metric__value">{{ voucher.status }}</strong>
+    <span class="manager-metric__hint"
+      >{{ voucher.note|default:'Không có ghi chú' }}</span
+    >
+  </article>
+</section>
+
+{% if is_draft %}
+<section class="manager-card manager-filter-card">
+  <div class="manager-section-heading">
+    <div>
+      <h2>Thêm nguyên liệu vào phiếu</h2>
+      <p>
+        Nếu chọn nguyên liệu đã có trong phiếu, số lượng và đơn giá sẽ được cập
+        nhật mới.
+      </p>
+    </div>
+  </div>
+  <form
+    method="post"
+    action="{% url 'manager-stock-voucher-item-save' voucher.import_id %}"
+    class="manager-filter-form"
+  >
+    {% csrf_token %}
+    <div class="manager-field">
+      <label>Nguyên liệu</label>
+      <select name="ingredient_id" required>
+        <option value="">— Chọn nguyên liệu —</option>
+        {% for ing in ingredients %}
+        <option value="{{ ing.ingredient_id }}">
+          {{ ing.ingredient_name }} ({{ ing.unit }})
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="manager-field">
+      <label>Số lượng</label>
+      <input
+        type="number"
+        name="quantity"
+        step="0.001"
+        min="0.001"
+        placeholder="VD: 1000"
+        required
+      />
+    </div>
+    <div class="manager-field">
+      <label>Đơn giá (₫)</label>
+      <input
+        type="number"
+        name="unit_price"
+        step="1"
+        min="0"
+        value="0"
+        placeholder="VD: 120"
+      />
+    </div>
+    <button class="manager-button manager-button--primary" type="submit">
+      + Lưu dòng
+    </button>
+  </form>
+</section>
+{% endif %}
+
+<section class="manager-card">
+  <div class="manager-section-heading">
+    <div>
+      <h2>Danh sách nguyên liệu</h2>
+    </div>
+    {% if is_draft %}
+    <div class="manager-form-actions">
+      <form
+        method="post"
+        action="{% url 'manager-stock-voucher-cancel' voucher.import_id %}"
+        onsubmit="return confirm('Hủy phiếu nháp này?');"
+      >
+        {% csrf_token %}
+        <button class="manager-button manager-button--danger" type="submit">
+          Hủy phiếu
+        </button>
+      </form>
+      <form
+        method="post"
+        action="{% url 'manager-stock-voucher-post' voucher.import_id %}"
+        onsubmit="
+          return confirm(
+            'Chốt phiếu và cập nhật tồn kho ngay? Sau khi chốt không thể sửa.',
+          );
+        "
+      >
+        {% csrf_token %}
+        <button class="manager-button manager-button--primary" type="submit">
+          Chốt phiếu &amp; Cập nhật kho
+        </button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+
+  {% if details %}
+  <div class="manager-table-wrap">
+    <table class="manager-table">
+      <thead>
+        <tr>
+          <th>Nguyên liệu</th>
+          <th>Tồn hiện tại</th>
+          <th>Số lượng</th>
+          <th>Đơn giá</th>
+          <th>Thành tiền</th>
+          {% if is_draft %}
+          <th>Thao tác</th>
+          {% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in details %}
+        <tr>
+          <td><strong>{{ item.ingredient_name }}</strong></td>
+          <td>{{ item.stock_label }} {{ item.unit }}</td>
+          <td><strong>{{ item.qty_label }} {{ item.unit }}</strong></td>
+          <td>{{ item.unit_price_formatted }}</td>
+          <td><strong>{{ item.line_cost_formatted }}</strong></td>
+          {% if is_draft %}
+          <td>
+            <form
+              method="post"
+              action="{% url 'manager-stock-voucher-item-delete' voucher.import_id item.id %}"
+              style="display: inline"
+            >
+              {% csrf_token %}
+              <button
+                class="manager-text-link"
+                type="submit"
+                style="background: none; border: 0; cursor: pointer"
+              >
+                Xóa
+              </button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="manager-empty manager-empty--compact">
+    Chưa có nguyên liệu nào trong phiếu này.
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

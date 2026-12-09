@@ -1,0 +1,244 @@
+{% extends 'Manager/base.html' %}
+{% block title %}Báo cáo quản trị | No Name Milk Tea{% endblock %}
+
+{% block manager_content %}
+<section class="manager-page-heading">
+  <div>
+    <p class="eyebrow">BÁO CÁO QUẢN TRỊ</p>
+    <h1>Báo cáo doanh thu, tồn kho &amp; nhân sự</h1>
+    <p class="manager-subtitle">Tổng hợp tình hình kinh doanh, nhập–xuất–tồn nguyên liệu và giờ công thực tế.</p>
+  </div>
+</section>
+
+<div class="manager-form-actions" style="margin-bottom: 18px; flex-wrap: wrap;">
+  <a class="manager-button {% if active_tab == 'revenue' %}manager-button--primary{% else %}manager-button--secondary{% endif %}" href="{% url 'manager-reports' %}?tab=revenue">Doanh thu &amp; Bán chạy</a>
+  <a class="manager-button {% if active_tab == 'inventory' %}manager-button--primary{% else %}manager-button--secondary{% endif %}" href="{% url 'manager-reports' %}?tab=inventory">Nhập – Xuất – Tồn</a>
+  <a class="manager-button {% if active_tab == 'staff' %}manager-button--primary{% else %}manager-button--secondary{% endif %}" href="{% url 'manager-reports' %}?tab=staff">Giờ công nhân viên</a>
+</div>
+
+{% if active_tab == 'revenue' %}
+  <section class="manager-card manager-filter-card">
+    <form method="get" class="manager-filter-form">
+      <input type="hidden" name="tab" value="revenue">
+      <div class="manager-field">
+        <label for="{{ filter_form.start_date.id_for_label }}">Từ ngày</label>
+        {{ filter_form.start_date }}
+      </div>
+      <div class="manager-field">
+        <label for="{{ filter_form.end_date.id_for_label }}">Đến ngày</label>
+        {{ filter_form.end_date }}
+      </div>
+      <div class="manager-field">
+        <label for="{{ filter_form.payment_method.id_for_label }}">Phương thức</label>
+        {{ filter_form.payment_method }}
+      </div>
+      <button class="manager-button manager-button--primary" type="submit">Lọc báo cáo</button>
+    </form>
+    {% for err in filter_form.non_field_errors %}
+      <p class="manager-field__error" style="margin-top: 10px;">{{ err }}</p>
+    {% endfor %}
+  </section>
+
+  {% if revenue_report %}
+    <section class="manager-metrics">
+      <article class="manager-metric manager-metric--revenue">
+        <div class="manager-metric__top"><span>Doanh thu thuần</span></div>
+        <strong class="manager-metric__value">{{ revenue_report.totals.net_revenue_formatted }}</strong>
+        <span class="manager-metric__hint">{{ revenue_report.totals.paid_orders }} đơn đã thanh toán</span>
+      </article>
+      <article class="manager-metric">
+        <div class="manager-metric__top"><span>Tiền đã thu</span></div>
+        <strong class="manager-metric__value">{{ revenue_report.totals.gross_collected_formatted }}</strong>
+        <span class="manager-metric__hint">Tổng giao dịch thành công</span>
+      </article>
+      <article class="manager-metric">
+        <div class="manager-metric__top"><span>Tổng giảm giá</span></div>
+        <strong class="manager-metric__value">{{ revenue_report.totals.total_discount_formatted }}</strong>
+        <span class="manager-metric__hint">Ưu đãi khuyến mãi &amp; đổi điểm</span>
+      </article>
+    </section>
+
+    <section class="manager-card" style="margin-bottom: 18px;">
+      <div class="manager-section-heading">
+        <div>
+          <h2>Doanh thu theo ngày &amp; phương thức</h2>
+          <p>Đã loại trừ đơn bị hủy và giao dịch hoàn tiền.</p>
+        </div>
+      </div>
+      {% if revenue_report.rows %}
+        <div class="manager-table-wrap">
+          <table class="manager-table">
+            <thead>
+              <tr>
+                <th>Ngày</th>
+                <th>Phương thức</th>
+                <th>Số đơn</th>
+                <th>Tiền đã thu</th>
+                <th>Giảm giá</th>
+                <th>Doanh thu thuần</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in revenue_report.rows %}
+                <tr>
+                  <td>{{ row.revenue_date|date:'d/m/Y' }}</td>
+                  <td>{{ row.payment_method }}</td>
+                  <td>{{ row.paid_orders }}</td>
+                  <td>{{ row.gross_collected_formatted }}</td>
+                  <td>{{ row.total_discount_formatted }}</td>
+                  <td><strong>{{ row.net_revenue_formatted }}</strong></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="manager-empty manager-empty--compact">Chưa có giao dịch thanh toán thành công trong khoảng thời gian này.</div>
+      {% endif %}
+    </section>
+
+    <section class="manager-card">
+      <div class="manager-section-heading">
+        <div>
+          <h2>Top sản phẩm bán chạy</h2>
+          <p>Xếp hạng theo số ly bán ra trong khoảng ngày đã chọn.</p>
+        </div>
+      </div>
+      {% if best_sellers %}
+        <div class="manager-table-wrap">
+          <table class="manager-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Sản phẩm</th>
+                <th>Số lượng bán</th>
+                <th>Doanh thu</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in best_sellers %}
+                <tr>
+                  <td>{{ forloop.counter }}</td>
+                  <td><strong>{{ item.product_name }}</strong></td>
+                  <td>{{ item.quantity_sold }}</td>
+                  <td><strong>{{ item.revenue_formatted }}</strong></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="manager-empty manager-empty--compact">Chưa có dữ liệu sản phẩm bán ra.</div>
+      {% endif %}
+    </section>
+  {% endif %}
+
+{% elif active_tab == 'inventory' and inventory_report %}
+  {% if inventory_report.low_stock_rows %}
+    <section class="manager-card" style="margin-bottom: 18px; border-left: 4px solid #d97706;">
+      <div class="manager-section-heading">
+        <div>
+          <h2>Nguyên liệu dưới ngưỡng cảnh báo ({{ inventory_report.low_stock_rows|length }})</h2>
+          <p>Cần lập phiếu nhập kho bổ sung để tránh gián đoạn bán hàng.</p>
+        </div>
+        <a class="manager-text-link" href="{% url 'manager-stock-vouchers' %}">Tạo phiếu nhập →</a>
+      </div>
+      <div class="manager-table-wrap">
+        <table class="manager-table">
+          <thead>
+            <tr>
+              <th>Nguyên liệu</th>
+              <th>Tồn hiện tại</th>
+              <th>Ngưỡng tối thiểu</th>
+              <th>Thiếu hụt</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in inventory_report.low_stock_rows %}
+              <tr>
+                <td><strong>{{ row.ingredient_name }}</strong></td>
+                <td>{{ row.stock_label }} {{ row.unit }}</td>
+                <td>{{ row.threshold_label }} {{ row.unit }}</td>
+                <td><span class="manager-status manager-status--rejected">{{ row.shortage_label }} {{ row.unit }}</span></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% endif %}
+
+  <section class="manager-card">
+    <div class="manager-section-heading">
+      <div>
+        <h2>Tổng hợp Nhập – Xuất – Tồn</h2>
+        <p>Dữ liệu tổng hợp trực tiếp từ sổ cái biến động kho.</p>
+      </div>
+      <a class="manager-text-link" href="{% url 'manager-stock-movements' %}">Xem sổ chi tiết →</a>
+    </div>
+    {% if inventory_report.movement_rows %}
+      <div class="manager-table-wrap">
+        <table class="manager-table">
+          <thead>
+            <tr>
+              <th>Nguyên liệu</th>
+              <th>Đơn vị</th>
+              <th>Tổng nhập</th>
+              <th>Tổng xuất / bán / hủy</th>
+              <th>Tồn hiện tại</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in inventory_report.movement_rows %}
+              <tr>
+                <td><strong>{{ row.ingredient_name }}</strong></td>
+                <td>{{ row.unit }}</td>
+                <td><span class="manager-status manager-status--approved">+{{ row.total_in_label }}</span></td>
+                <td><span class="manager-status manager-status--pending">-{{ row.total_out_label }}</span></td>
+                <td><strong>{{ row.current_stock_label }}</strong></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="manager-empty manager-empty--compact">Chưa có dữ liệu nguyên liệu.</div>
+    {% endif %}
+  </section>
+
+{% elif active_tab == 'staff' %}
+  <section class="manager-card">
+    <div class="manager-section-heading">
+      <div>
+        <h2>Tổng hợp giờ công nhân viên</h2>
+        <p>Tính dựa trên số ca đã check-in và check-out thực tế.</p>
+      </div>
+      <a class="manager-text-link" href="{% url 'manager-attendances' %}">Mở bảng chấm công →</a>
+    </div>
+    {% if staff_hours %}
+      <div class="manager-table-wrap">
+        <table class="manager-table">
+          <thead>
+            <tr>
+              <th>Nhân viên</th>
+              <th>Số ca đã phân</th>
+              <th>Tổng giờ làm thực tế</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in staff_hours %}
+              <tr>
+                <td><strong>{{ row.full_name }}</strong></td>
+                <td>{{ row.attended_shifts }}</td>
+                <td><strong>{{ row.total_work_hours }} giờ</strong></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="manager-empty manager-empty--compact">Chưa có dữ liệu chấm công nhân viên.</div>
+    {% endif %}
+  </section>
+{% endif %}
+{% endblock %}

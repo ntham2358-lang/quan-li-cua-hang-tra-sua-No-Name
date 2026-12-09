@@ -1,0 +1,38 @@
+{% extends 'Manager/base.html' %} {% block title %}{{ page_title }} | No Name
+Milk Tea{% endblock %} {% block manager_content %}
+<section class="manager-page-heading">
+  <div>
+    <p class="eyebrow">KHO NGUYÊN LIỆU</p>
+    <h1>{{ page_title }}</h1>
+  </div>
+</section>
+
+<section class="manager-card manager-account-card">
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <div class="manager-account-grid">
+      {% for field in form %}
+      <div
+        class="manager-field{% if field.errors %} manager-field--invalid{% endif %}"
+      >
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }} {% for error in field.errors %}
+        <span class="manager-field__error">{{ error }}</span>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="manager-form-actions manager-form-actions--account">
+      <a
+        class="manager-button manager-button--secondary"
+        href="{% url 'manager-inventory' %}"
+        >Hủy</a
+      >
+      <button class="manager-button manager-button--primary" type="submit">
+        {{ submit_label }}
+      </button>
+    </div>
+  </form>
+</section>
+{% endblock %}
