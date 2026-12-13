@@ -60,6 +60,8 @@ def workspace_view(request, role_slug):
             return redirect('owner-dashboard')
     if account['role_name'] == 'Manager':
             return redirect('manager-dashboard')
+    if account['role_name'] == 'Cashier':
+            return redirect('cashier-pos')
 
     permissions = [
         label

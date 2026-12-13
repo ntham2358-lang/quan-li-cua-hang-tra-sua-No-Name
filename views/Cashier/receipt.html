@@ -1,0 +1,191 @@
+{% extends 'Cashier/base.html' %}
+
+{% block title %}Hóa đơn {{ order.invoice_code }} | No Name Milk Tea{% endblock %}
+
+{% block cashier_content %}
+<section class="cashier-receipt-toolbar no-print">
+    <div>
+        <p class="cashier-eyebrow">
+            {% if order.is_paid %}HÓA ĐƠN THANH TOÁN{% else %}PHIẾU TẠM TÍNH{% endif %}
+        </p>
+        <h1 class="cashier-page-title">
+            {% if order.is_paid %}Hóa đơn {{ order.invoice_code }}{% else %}Phiếu tạm tính {{ order.code }}{% endif %}
+        </h1>
+    </div>
+    <div class="cashier-page-actions">
+        <a class="cashier-btn cashier-btn--ghost" href="{% url 'cashier-pos' %}">
+            ← Quay lại quầy thu ngân
+        </a>
+        <a class="cashier-btn cashier-btn--secondary" href="{% url 'cashier-history' %}">
+            Lịch sử hóa đơn
+        </a>
+        <button type="button" class="cashier-btn cashier-btn--primary" id="print-receipt-btn">
+            In hóa đơn
+        </button>
+    </div>
+</section>
+
+{% if just_paid %}
+    <div class="cashier-receipt-banner no-print" role="status">
+        <strong>Thanh toán thành công!</strong>
+        Đơn hàng {{ order.code }} đã được ghi nhận thanh toán và chuyển sang khu vực pha chế. Nhấn <strong>In hóa đơn</strong> để in cho khách.
+    </div>
+{% endif %}
+
+<p class="cashier-print-status no-print" id="print-status-message" hidden></p>
+
+<div class="cashier-receipt-stage">
+    <article class="receipt-sheet" aria-label="Nội dung hóa đơn">
+        <header class="receipt-sheet__header">
+            <div class="receipt-sheet__brand">NO NAME MILK TEA</div>
+            <p class="receipt-sheet__sub">Hệ thống quản lý cửa hàng trà sữa No Name</p>
+            <h2 class="receipt-sheet__title">
+                {% if order.is_paid %}
+                    HÓA ĐƠN BÁN HÀNG
+                {% else %}
+                    PHIẾU TẠM TÍNH
+                {% endif %}
+            </h2>
+            <span class="cashier-badge cashier-badge--{{ order.status_class }}">
+                {% if order.is_paid %}Đã thanh toán{% else %}{{ order.order_status }}{% endif %}
+            </span>
+        </header>
+
+        <dl class="receipt-meta">
+            <div>
+                <dt>Số hóa đơn:</dt>
+                <dd><strong>{{ order.invoice_code }}</strong></dd>
+            </div>
+            <div>
+                <dt>Mã đơn hàng:</dt>
+                <dd>{{ order.code }}</dd>
+            </div>
+            <div>
+                <dt>Thời gian:</dt>
+                <dd>
+                    {% if order.paid_at %}
+                        {{ order.paid_at|date:"H:i:s · d/m/Y" }}
+                    {% else %}
+                        {{ order.created_at|date:"H:i:s · d/m/Y" }}
+                    {% endif %}
+                </dd>
+            </div>
+            <div>
+                <dt>Thu ngân:</dt>
+                <dd>{{ account.full_name }}</dd>
+            </div>
+            <div>
+                <dt>NV nhận đơn:</dt>
+                <dd>{{ order.order_staff_name }}</dd>
+            </div>
+            <div>
+                <dt>Khách hàng:</dt>
+                <dd>
+                    {% if order.customer_name %}
+                        {{ order.customer_name }} ({{ order.customer_phone }})
+                    {% else %}
+                        Khách lẻ
+                    {% endif %}
+                </dd>
+            </div>
+        </dl>
+
+        <hr class="receipt-divider">
+
+        <table class="receipt-items">
+            <thead>
+                <tr>
+                    <th>Món</th>
+                    <th class="is-center">SL</th>
+                    <th class="is-right">Thành tiền</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in order.items %}
+                    <tr>
+                        <td>
+                            <div class="receipt-item__name">
+                                {{ item.product_name_snapshot }} ({{ item.size_name_snapshot }})
+                            </div>
+                            <div class="receipt-item__opts">
+                                Đường {{ item.sugar_level }} · Đá {{ item.ice_level }}
+                                {% for topping in item.toppings %}
+                                    <br>+ {{ topping.topping_name_snapshot }}{% if topping.quantity > 1 %} ×{{ topping.quantity }}{% endif %} ({{ topping.price_formatted }})
+                                {% endfor %}
+                                {% if item.item_note %}
+                                    <br><em>Ghi chú: {{ item.item_note }}</em>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td class="is-center">{{ item.quantity }}</td>
+                        <td class="is-right">{{ item.line_total_formatted }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <hr class="receipt-divider">
+
+        <dl class="receipt-totals">
+            <div>
+                <dt>Tổng số lượng:</dt>
+                <dd>{{ order.total_cups }} ly</dd>
+            </div>
+            <div>
+                <dt>Tạm tính:</dt>
+                <dd>{{ order.subtotal_formatted }}</dd>
+            </div>
+            {% if order.discount_amount > 0 %}
+                <div>
+                    <dt>Giảm giá{% if order.promo_code %} ({{ order.promo_code }}){% endif %}:</dt>
+                    <dd>- {{ order.discount_formatted }}</dd>
+                </div>
+            {% endif %}
+            <div class="receipt-totals__grand">
+                <dt>TỔNG THANH TOÁN:</dt>
+                <dd>{{ order.total_formatted }}</dd>
+            </div>
+        </dl>
+
+        {% if order.is_paid %}
+            <hr class="receipt-divider">
+            <dl class="receipt-totals">
+                <div>
+                    <dt>Phương thức:</dt>
+                    <dd>{{ order.payment_method }}</dd>
+                </div>
+                {% if order.cash_received is not None %}
+                    <div>
+                        <dt>Tiền khách đưa:</dt>
+                        <dd>{{ order.cash_received_formatted }}</dd>
+                    </div>
+                    <div>
+                        <dt>Tiền thối lại:</dt>
+                        <dd>{{ order.change_amount_formatted }}</dd>
+                    </div>
+                {% endif %}
+                {% if order.transaction_ref %}
+                    <div>
+                        <dt>Mã giao dịch:</dt>
+                        <dd>{{ order.transaction_ref }}</dd>
+                    </div>
+                {% endif %}
+                <div>
+                    <dt>Trạng thái:</dt>
+                    <dd><strong>Đã thanh toán ({{ order.payment_status }})</strong></dd>
+                </div>
+            </dl>
+        {% endif %}
+
+        {% if order.note %}
+            <hr class="receipt-divider">
+            <p class="receipt-note">Ghi chú: {{ order.note }}</p>
+        {% endif %}
+
+        <footer class="receipt-sheet__footer">
+            <p>Cảm ơn quý khách đã ủng hộ No Name Milk Tea!</p>
+            <p>Hẹn gặp lại quý khách.</p>
+        </footer>
+    </article>
+</div>
+{% endblock %}

@@ -1,0 +1,644 @@
+{% extends 'Cashier/base.html' %}
+
+{% block title %}Quầy Thu ngân · POS | No Name Milk Tea{% endblock %}
+
+{% block cashier_content %}
+<section class="cashier-page-header">
+    <div>
+        <p class="cashier-eyebrow">POS · THANH TOÁN TẠI QUẦY</p>
+        <h1 class="cashier-page-title">Quầy Thu ngân</h1>
+    </div>
+    <div class="cashier-page-actions">
+        <a class="cashier-btn cashier-btn--ghost" href="{% url 'cashier-pos' %}?tab={{ current_tab }}{% if keyword %}&q={{ keyword|urlencode }}{% endif %}">
+            Làm mới danh sách
+        </a>
+        <a class="cashier-btn cashier-btn--secondary" href="{% url 'cashier-history' %}">
+            Lịch sử hóa đơn
+        </a>
+    </div>
+</section>
+
+<section class="cashier-kpi-grid" aria-label="Tổng quan ca thu ngân">
+    <article class="cashier-kpi-card cashier-kpi-card--pending">
+        <span class="cashier-kpi-card__label">Đơn chờ thanh toán</span>
+        <strong class="cashier-kpi-card__value">{{ summary.pending_count }} đơn</strong>
+        <span class="cashier-kpi-card__sub">Tổng tạm tính: {{ summary.pending_total_formatted }}</span>
+    </article>
+    <article class="cashier-kpi-card cashier-kpi-card--revenue">
+        <span class="cashier-kpi-card__label">Đã thu hôm nay</span>
+        <strong class="cashier-kpi-card__value">{{ summary.today_revenue_formatted }}</strong>
+        <span class="cashier-kpi-card__sub">{{ summary.today_paid_count }} hóa đơn hoàn tất</span>
+    </article>
+    <article class="cashier-kpi-card">
+        <span class="cashier-kpi-card__label">Tiền mặt / Chuyển khoản QR</span>
+        <strong class="cashier-kpi-card__value cashier-kpi-card__value--split">
+            <span>{{ summary.today_cash_formatted }}</span>
+            <small>/ {{ summary.today_qr_formatted }}</small>
+        </strong>
+        <span class="cashier-kpi-card__sub">Doanh thu theo phương thức hôm nay</span>
+    </article>
+</section>
+
+<section class="cashier-pos-layout">
+    <!-- Cột trái: Danh sách đơn hàng -->
+    <div class="cashier-card cashier-queue-panel">
+        <div class="cashier-panel-head">
+            <h2>Danh sách đơn hàng</h2>
+            <span class="cashier-muted-count">{{ orders|length }} đơn</span>
+        </div>
+
+        <form class="cashier-search-form" method="get" action="{% url 'cashier-pos' %}">
+            <input type="hidden" name="tab" value="{{ current_tab }}">
+            <label class="sr-only" for="cashier-search-input">Tìm kiếm đơn hàng</label>
+            <input
+                id="cashier-search-input"
+                class="cashier-input"
+                type="search"
+                name="q"
+                value="{{ keyword }}"
+                placeholder="Tìm mã đơn, SĐT, tên khách, mã KM..."
+            >
+            <button class="cashier-btn cashier-btn--secondary" type="submit">Tìm</button>
+        </form>
+
+        <nav class="cashier-tabs" aria-label="Lọc trạng thái đơn hàng">
+            <a class="cashier-tab {% if current_tab == 'pending' %}is-active{% endif %}" href="{% url 'cashier-pos' %}?tab=pending{% if keyword %}&q={{ keyword|urlencode }}{% endif %}">
+                Chờ thu
+                {% if summary.pending_count %}<span class="cashier-tab__badge">{{ summary.pending_count }}</span>{% endif %}
+            </a>
+            <a class="cashier-tab {% if current_tab == 'paid_today' %}is-active{% endif %}" href="{% url 'cashier-pos' %}?tab=paid_today{% if keyword %}&q={{ keyword|urlencode }}{% endif %}">
+                Đã thu hôm nay
+            </a>
+            <a class="cashier-tab {% if current_tab == 'cancelled' %}is-active{% endif %}" href="{% url 'cashier-pos' %}?tab=cancelled{% if keyword %}&q={{ keyword|urlencode }}{% endif %}">
+                Đã hủy
+            </a>
+            <a class="cashier-tab {% if current_tab == 'all' %}is-active{% endif %}" href="{% url 'cashier-pos' %}?tab=all{% if keyword %}&q={{ keyword|urlencode }}{% endif %}">
+                Tất cả
+            </a>
+        </nav>
+
+        <div class="cashier-order-list">
+            {% if orders %}
+                {% for order in orders %}
+                    <a
+                        class="cashier-order-item {% if selected_order and selected_order.order_id == order.order_id %}is-selected{% endif %}"
+                        href="{% url 'cashier-pos' %}?tab={{ current_tab }}{% if keyword %}&q={{ keyword|urlencode }}{% endif %}&order_id={{ order.order_id }}"
+                    >
+                        <div class="cashier-order-item__top">
+                            <strong class="cashier-order-item__code">{{ order.code }}</strong>
+                            <span class="cashier-badge cashier-badge--{{ order.status_class }}">{{ order.order_status }}</span>
+                        </div>
+                        <div class="cashier-order-item__meta">
+                            <span>{{ order.customer_name|default:'Khách lẻ' }}{% if order.customer_phone %} · {{ order.customer_phone }}{% endif %}</span>
+                            <span>{{ order.created_at|date:"H:i d/m" }}</span>
+                        </div>
+                        <div class="cashier-order-item__bottom">
+                            <span class="cashier-order-item__cups">
+                                {{ order.total_cups }} ly
+                                {% if order.promo_code %}
+                                    · <span class="cashier-promo-chip">{{ order.promo_code }}</span>
+                                {% endif %}
+                            </span>
+                            <strong class="cashier-order-item__total">{{ order.total_formatted }}</strong>
+                        </div>
+                    </a>
+                {% endfor %}
+            {% else %}
+                <div class="cashier-empty-inline">
+                    <p class="cashier-empty-inline__title">
+                        {% if keyword %}
+                            Không tìm thấy đơn hàng khớp "{{ keyword }}"
+                        {% elif current_tab == 'pending' %}
+                            Hiện không có đơn chờ thanh toán
+                        {% else %}
+                            Chưa có đơn hàng nào trong mục này
+                        {% endif %}
+                    </p>
+                    <p class="cashier-empty-inline__desc">
+                        Đơn hàng mới tạo từ quầy Order sẽ xuất hiện tại đây để thu ngân xác nhận thanh toán.
+                    </p>
+                    {% if keyword %}
+                        <a class="cashier-btn cashier-btn--ghost" href="{% url 'cashier-pos' %}?tab={{ current_tab }}">Xóa từ khóa tìm kiếm</a>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Cột phải: Chi tiết đơn & Khu vực thanh toán -->
+    <div class="cashier-workstation">
+        {% if order_not_found %}
+            <div class="cashier-card cashier-empty-state">
+                <p class="cashier-eyebrow">Không tìm thấy</p>
+                <h2>Đơn hàng không tồn tại</h2>
+                <p>Đơn hàng bạn chọn có thể đã bị xóa hoặc mã đơn không hợp lệ.</p>
+                <a class="cashier-btn cashier-btn--primary" href="{% url 'cashier-pos' %}">Về danh sách chờ</a>
+            </div>
+        {% elif not selected_order %}
+            <div class="cashier-card cashier-empty-state">
+                <p class="cashier-eyebrow">Sẵn sàng phục vụ</p>
+                <h2>Chọn một đơn hàng để xem chi tiết</h2>
+                <p>Chọn đơn hàng ở cột bên trái để kiểm tra món, áp dụng khuyến mãi, xác nhận thanh toán và in hóa đơn.</p>
+            </div>
+        {% else %}
+            <!-- Thẻ 1: Thông tin đơn & Danh sách món -->
+            <section class="cashier-card">
+                <div class="cashier-order-header">
+                    <div>
+                        <div class="cashier-order-header__title-row">
+                            <h2>Đơn hàng {{ selected_order.code }}</h2>
+                            <span class="cashier-badge cashier-badge--{{ selected_order.status_class }}">
+                                {{ selected_order.order_status }}
+                            </span>
+                        </div>
+                        <p class="cashier-order-header__meta">
+                            Tạo lúc <strong>{{ selected_order.created_at|date:"H:i · d/m/Y" }}</strong>
+                            · NV Order: <strong>{{ selected_order.order_staff_name }}</strong>
+                            · Tổng: <strong>{{ selected_order.total_cups }} ly</strong>
+                        </p>
+                    </div>
+                    <div class="cashier-order-header__actions">
+                        <a
+                            class="cashier-btn {% if selected_order.is_paid %}cashier-btn--primary{% else %}cashier-btn--ghost{% endif %}"
+                            href="{% url 'cashier-receipt' selected_order.order_id %}"
+                        >
+                            {% if selected_order.is_paid %}
+                                Xem &amp; In hóa đơn
+                            {% else %}
+                                Xem phiếu tạm tính
+                            {% endif %}
+                        </a>
+                    </div>
+                </div>
+
+                {% if selected_order.note %}
+                    <div class="cashier-note-box">
+                        <strong>Ghi chú đơn:</strong> {{ selected_order.note }}
+                    </div>
+                {% endif %}
+
+                <!-- Thông tin khách hàng thành viên -->
+                <div class="cashier-customer-bar">
+                    {% if selected_order.customer_id %}
+                        <div class="cashier-customer-info">
+                            <span class="cashier-customer-info__label">Khách thành viên:</span>
+                            <strong>{{ selected_order.customer_name }}</strong>
+                            <span>({{ selected_order.customer_phone }})</span>
+                            <span class="cashier-points-pill">{{ selected_order.customer_points }} điểm</span>
+                        </div>
+                        {% if selected_order.is_pending and selected_order.points_redeemed == 0 %}
+                            <form method="post" action="{% url 'cashier-detach-customer' selected_order.order_id %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="tab" value="{{ current_tab }}">
+                                <input type="hidden" name="q" value="{{ keyword }}">
+                                <button class="cashier-btn cashier-btn--link-danger" type="submit">Gỡ khách</button>
+                            </form>
+                        {% endif %}
+                    {% else %}
+                        <div class="cashier-customer-info">
+                            <span class="cashier-customer-info__label">Khách hàng:</span>
+                            <strong>Khách lẻ</strong>
+                        </div>
+                        {% if selected_order.is_pending %}
+                            <form class="cashier-inline-form" method="post" action="{% url 'cashier-attach-customer' selected_order.order_id %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="tab" value="{{ current_tab }}">
+                                <input type="hidden" name="q" value="{{ keyword }}">
+                                <label class="sr-only" for="customer-phone-input">Số điện thoại thành viên</label>
+                                <input
+                                    id="customer-phone-input"
+                                    class="cashier-input cashier-input--sm"
+                                    type="tel"
+                                    name="phone"
+                                    placeholder="Nhập SĐT gắn thành viên..."
+                                    required
+                                >
+                                <button class="cashier-btn cashier-btn--secondary cashier-btn--sm" type="submit">Gắn KH</button>
+                            </form>
+                        {% endif %}
+                    {% endif %}
+                </div>
+
+                <!-- Bảng chi tiết món -->
+                <div class="cashier-table-wrap">
+                    <table class="cashier-table">
+                        <thead>
+                            <tr>
+                                <th>Món &amp; Tùy chọn</th>
+                                <th class="is-center">SL</th>
+                                <th class="is-right">Đơn giá</th>
+                                <th class="is-right">Thành tiền</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in selected_order.items %}
+                                <tr>
+                                    <td>
+                                        <div class="cashier-item-name">
+                                            <strong>{{ item.product_name_snapshot }}</strong>
+                                            <span class="cashier-size-tag">Size {{ item.size_name_snapshot }}</span>
+                                        </div>
+                                        <div class="cashier-item-options">
+                                            <span>Đường {{ item.sugar_level }}</span>
+                                            <span>Đá {{ item.ice_level }}</span>
+                                        </div>
+                                        {% if item.toppings %}
+                                            <ul class="cashier-topping-list">
+                                                {% for topping in item.toppings %}
+                                                    <li>
+                                                        + {{ topping.topping_name_snapshot }}
+                                                        {% if topping.quantity > 1 %}×{{ topping.quantity }}{% endif %}
+                                                        <span>({{ topping.price_formatted }})</span>
+                                                    </li>
+                                                {% endfor %}
+                                            </ul>
+                                        {% endif %}
+                                        {% if item.item_note %}
+                                            <p class="cashier-item-note">Ghi chú: {{ item.item_note }}</p>
+                                        {% endif %}
+                                    </td>
+                                    <td class="is-center"><strong>{{ item.quantity }}</strong></td>
+                                    <td class="is-right">{{ item.unit_price_formatted }}</td>
+                                    <td class="is-right"><strong>{{ item.line_total_formatted }}</strong></td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="4" class="is-center cashier-muted-cell">Đơn hàng chưa có món nào.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            {% if selected_order.is_pending %}
+                <!-- Thẻ 2: Khuyến mãi -->
+                <section class="cashier-card">
+                    <div class="cashier-panel-head">
+                        <h3>Áp dụng khuyến mãi</h3>
+                        {% if selected_order.promo_code %}
+                            <span class="cashier-promo-chip cashier-promo-chip--lg">
+                                Đang áp dụng: {{ selected_order.promo_code }}
+                            </span>
+                        {% endif %}
+                    </div>
+
+                    {% if selected_order.promo_code %}
+                        <div class="cashier-applied-promo">
+                            <div>
+                                <strong>{{ selected_order.promo_code }}</strong> — {{ selected_order.promo_name }}
+                                <p>Giảm trực tiếp <strong>{{ selected_order.discount_formatted }}</strong> trên đơn hàng.</p>
+                            </div>
+                            <form method="post" action="{% url 'cashier-remove-promotion' selected_order.order_id %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="tab" value="{{ current_tab }}">
+                                <input type="hidden" name="q" value="{{ keyword }}">
+                                <button class="cashier-btn cashier-btn--ghost cashier-btn--sm" type="submit">Gỡ mã</button>
+                            </form>
+                        </div>
+                    {% endif %}
+
+                    <form
+                        id="promo-apply-form"
+                        class="cashier-promo-form"
+                        method="post"
+                        action="{% url 'cashier-apply-promotion' selected_order.order_id %}"
+                    >
+                        {% csrf_token %}
+                        <input type="hidden" name="tab" value="{{ current_tab }}">
+                        <input type="hidden" name="q" value="{{ keyword }}">
+                        <label class="sr-only" for="promo-code-input">Mã khuyến mãi</label>
+                        <input
+                            id="promo-code-input"
+                            class="cashier-input"
+                            type="text"
+                            name="promo_code"
+                            maxlength="30"
+                            placeholder="Nhập mã khuyến mãi (VD: WELCOME10)"
+                            autocomplete="off"
+                            required
+                        >
+                        <button class="cashier-btn cashier-btn--secondary" type="submit">
+                            {% if selected_order.promo_code %}Đổi mã{% else %}Áp dụng mã{% endif %}
+                        </button>
+                    </form>
+
+                    {% if active_promotions %}
+                        <div class="cashier-promo-grid">
+                            {% for promo in active_promotions %}
+                                <div class="cashier-promo-card {% if not promo.is_eligible %}is-ineligible{% endif %} {% if selected_order.promotion_id == promo.promotion_id %}is-applied{% endif %}">
+                                    <div class="cashier-promo-card__head">
+                                        <strong>{{ promo.promo_code }}</strong>
+                                        <span class="cashier-promo-card__benefit">{{ promo.benefit_label }}</span>
+                                    </div>
+                                    <p class="cashier-promo-card__name">{{ promo.promo_name }}</p>
+                                    <div class="cashier-promo-card__foot">
+                                        {% if promo.is_eligible %}
+                                            <span class="cashier-promo-card__est">Giảm {{ promo.estimated_discount_formatted }}</span>
+                                            {% if selected_order.promotion_id == promo.promotion_id %}
+                                                <span class="cashier-promo-card__applied-tag">Đang dùng</span>
+                                            {% else %}
+                                                <button
+                                                    type="button"
+                                                    class="cashier-btn cashier-btn--secondary cashier-btn--xs js-pick-promo"
+                                                    data-promo-code="{{ promo.promo_code }}"
+                                                >
+                                                    Chọn mã
+                                                </button>
+                                            {% endif %}
+                                        {% else %}
+                                            <span class="cashier-promo-card__shortfall">
+                                                Đơn tối thiểu {{ promo.min_order_formatted }} (thiếu {{ promo.shortfall_formatted }})
+                                            </span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="cashier-helper-text">Hiện chưa có chương trình khuyến mãi nào đang hoạt động.</p>
+                    {% endif %}
+                </section>
+
+                <!-- Thẻ 3: Xác nhận thanh toán -->
+                <section
+                    class="cashier-card cashier-payment-card"
+                    id="cashier-payment-section"
+                    data-order-code="{{ selected_order.code }}"
+                    data-total-amount="{{ selected_order.total_int }}"
+                >
+                    <div class="cashier-panel-head">
+                        <h3>Thanh toán đơn hàng</h3>
+                        <span class="cashier-muted-count">Kiểm tra kỹ trước khi xác nhận</span>
+                    </div>
+
+                    <div class="cashier-totals-box">
+                        <div class="cashier-totals-row">
+                            <span>Tạm tính ({{ selected_order.total_cups }} ly)</span>
+                            <strong>{{ selected_order.subtotal_formatted }}</strong>
+                        </div>
+                        <div class="cashier-totals-row {% if selected_order.discount_amount > 0 %}is-discount{% endif %}">
+                            <span>
+                                Giảm giá
+                                {% if selected_order.promo_code %}({{ selected_order.promo_code }}){% endif %}
+                            </span>
+                            <strong>- {{ selected_order.discount_formatted }}</strong>
+                        </div>
+                        <div class="cashier-totals-row cashier-totals-row--grand">
+                            <span>Khách cần thanh toán</span>
+                            <strong>{{ selected_order.total_formatted }}</strong>
+                        </div>
+                    </div>
+
+                    <form
+                        id="cashier-payment-form"
+                        method="post"
+                        action="{% url 'cashier-complete-payment' selected_order.order_id %}"
+                    >
+                        {% csrf_token %}
+                        <input type="hidden" name="tab" value="{{ current_tab }}">
+                        <input type="hidden" name="q" value="{{ keyword }}">
+
+                        <fieldset class="cashier-method-fieldset">
+                            <legend>Phương thức thanh toán <span class="required-mark">*</span></legend>
+                            <div class="cashier-method-grid">
+                                <label class="cashier-method-option is-selected" data-method-card>
+                                    <input
+                                        type="radio"
+                                        name="payment_method"
+                                        value="{{ payment_method_cash }}"
+                                        checked
+                                    >
+                                    <span class="cashier-method-option__title">Tiền mặt</span>
+                                    <span class="cashier-method-option__desc">Thu tiền mặt tại quầy &amp; tính tiền thối</span>
+                                </label>
+                                <label class="cashier-method-option" data-method-card>
+                                    <input
+                                        type="radio"
+                                        name="payment_method"
+                                        value="{{ payment_method_qr }}"
+                                    >
+                                    <span class="cashier-method-option__title">Chuyển khoản QR</span>
+                                    <span class="cashier-method-option__desc">Xác nhận khách đã quét mã thanh toán</span>
+                                </label>
+                            </div>
+                        </fieldset>
+
+                        <!-- Khu vực Tiền mặt -->
+                        <div id="cash-payment-fields" class="cashier-method-panel">
+                            <div class="cashier-field">
+                                <label for="cash-received-input">
+                                    Tiền khách đưa (₫) <span class="required-mark">*</span>
+                                </label>
+                                <input
+                                    id="cash-received-input"
+                                    class="cashier-input cashier-input--amount"
+                                    type="number"
+                                    name="cash_received"
+                                    min="0"
+                                    step="1000"
+                                    value="{{ selected_order.total_int }}"
+                                    inputmode="numeric"
+                                    required
+                                >
+                            </div>
+
+                            <div class="cashier-quick-cash" aria-label="Chọn nhanh mệnh giá">
+                                <button type="button" class="cashier-chip-btn js-quick-cash" data-amount="{{ selected_order.total_int }}">Đủ tiền</button>
+                                <button type="button" class="cashier-chip-btn js-quick-cash" data-amount="50000">50.000 ₫</button>
+                                <button type="button" class="cashier-chip-btn js-quick-cash" data-amount="100000">100.000 ₫</button>
+                                <button type="button" class="cashier-chip-btn js-quick-cash" data-amount="200000">200.000 ₫</button>
+                                <button type="button" class="cashier-chip-btn js-quick-cash" data-amount="500000">500.000 ₫</button>
+                            </div>
+
+                            <div class="cashier-change-box" id="cash-change-box">
+                                <span id="cash-change-label">Tiền thối lại khách</span>
+                                <strong id="cash-change-value">0 ₫</strong>
+                            </div>
+                        </div>
+
+                        <!-- Khu vực Chuyển khoản QR -->
+                        <div id="qr-payment-fields" class="cashier-method-panel" hidden>
+                            <div class="cashier-qr-info">
+                                <p><strong>Đối chiếu chuyển khoản QR:</strong></p>
+                                <p>Số tiền chính xác: <strong>{{ selected_order.total_formatted }}</strong></p>
+                                <p>Nội dung gợi ý: <code>NONAME {{ selected_order.order_id }}</code></p>
+                            </div>
+                            <div class="cashier-field">
+                                <label for="transaction-ref-input">Mã giao dịch / Mã tham chiếu (tùy chọn)</label>
+                                <input
+                                    id="transaction-ref-input"
+                                    class="cashier-input"
+                                    type="text"
+                                    name="transaction_ref"
+                                    maxlength="150"
+                                    placeholder="VD: FT26121388991"
+                                    autocomplete="off"
+                                >
+                            </div>
+                        </div>
+
+                        <p class="cashier-inline-error" id="payment-client-error" hidden></p>
+
+                        <div class="cashier-payment-actions">
+                            <button
+                                type="button"
+                                class="cashier-btn cashier-btn--danger-outline"
+                                id="open-cancel-modal-btn"
+                            >
+                                Hủy đơn hàng
+                            </button>
+                            <button
+                                type="button"
+                                class="cashier-btn cashier-btn--primary cashier-btn--lg"
+                                id="open-pay-confirm-btn"
+                                {% if not selected_order.items %}disabled{% endif %}
+                            >
+                                Xác nhận thanh toán · {{ selected_order.total_formatted }}
+                            </button>
+                        </div>
+                    </form>
+                </section>
+            {% elif selected_order.is_paid %}
+                <!-- Thẻ trạng thái đã thanh toán -->
+                <section class="cashier-card cashier-paid-summary">
+                    <div class="cashier-paid-summary__head">
+                        <div>
+                            <p class="cashier-eyebrow">THANH TOÁN HOÀN TẤT</p>
+                            <h3>Hóa đơn {{ selected_order.invoice_code }}</h3>
+                        </div>
+                        <span class="cashier-badge cashier-badge--paid">Đã thanh toán</span>
+                    </div>
+                    <dl class="cashier-detail-grid">
+                        <div>
+                            <dt>Thời gian thanh toán</dt>
+                            <dd>{{ selected_order.paid_at|date:"H:i:s · d/m/Y" }}</dd>
+                        </div>
+                        <div>
+                            <dt>Phương thức</dt>
+                            <dd>{{ selected_order.payment_method }}</dd>
+                        </div>
+                        <div>
+                            <dt>Tổng thanh toán</dt>
+                            <dd><strong>{{ selected_order.amount_paid_formatted }}</strong></dd>
+                        </div>
+                        {% if selected_order.payment_method == payment_method_cash %}
+                            <div>
+                                <dt>Tiền khách đưa / Tiền thối</dt>
+                                <dd>{{ selected_order.cash_received_formatted }} / {{ selected_order.change_amount_formatted }}</dd>
+                            </div>
+                        {% elif selected_order.transaction_ref %}
+                            <div>
+                                <dt>Mã giao dịch QR</dt>
+                                <dd><code>{{ selected_order.transaction_ref }}</code></dd>
+                            </div>
+                        {% endif %}
+                    </dl>
+                    <div class="cashier-paid-summary__actions">
+                        <a class="cashier-btn cashier-btn--primary cashier-btn--lg" href="{% url 'cashier-receipt' selected_order.order_id %}">
+                            Xem &amp; In hóa đơn
+                        </a>
+                    </div>
+                </section>
+            {% else %}
+                <section class="cashier-card cashier-cancelled-summary">
+                    <p class="cashier-eyebrow">ĐƠN ĐÃ HỦY</p>
+                    <h3>Đơn hàng {{ selected_order.code }} đã bị hủy</h3>
+                    <p>Đơn hàng ở trạng thái đã hủy không thể thực hiện thanh toán.</p>
+                </section>
+            {% endif %}
+        {% endif %}
+    </div>
+</section>
+
+{% if selected_order and selected_order.is_pending %}
+<!-- Modal xác nhận thanh toán -->
+<div class="cashier-modal" id="pay-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="pay-confirm-title" hidden>
+    <div class="cashier-modal__backdrop" data-close-modal></div>
+    <div class="cashier-modal__dialog">
+        <div class="cashier-modal__head">
+            <h3 id="pay-confirm-title">Kiểm tra thông tin thanh toán</h3>
+            <button type="button" class="cashier-modal__close" data-close-modal aria-label="Đóng">×</button>
+        </div>
+        <div class="cashier-modal__body">
+            <p>Vui lòng xác nhận lại thông tin trước khi hoàn tất thanh toán và trừ kho nguyên liệu:</p>
+            <dl class="cashier-confirm-list">
+                <div>
+                    <dt>Mã đơn hàng</dt>
+                    <dd>{{ selected_order.code }}</dd>
+                </div>
+                <div>
+                    <dt>Tạm tính</dt>
+                    <dd>{{ selected_order.subtotal_formatted }}</dd>
+                </div>
+                <div>
+                    <dt>Giảm giá</dt>
+                    <dd>- {{ selected_order.discount_formatted }}{% if selected_order.promo_code %} ({{ selected_order.promo_code }}){% endif %}</dd>
+                </div>
+                <div class="is-highlight">
+                    <dt>Khách cần trả</dt>
+                    <dd>{{ selected_order.total_formatted }}</dd>
+                </div>
+                <div>
+                    <dt>Phương thức</dt>
+                    <dd id="confirm-method-text">Tiền mặt</dd>
+                </div>
+                <div id="confirm-cash-row">
+                    <dt>Tiền khách đưa</dt>
+                    <dd id="confirm-cash-text">{{ selected_order.total_formatted }}</dd>
+                </div>
+                <div id="confirm-change-row">
+                    <dt>Tiền thối lại</dt>
+                    <dd id="confirm-change-text">0 ₫</dd>
+                </div>
+                <div id="confirm-ref-row" hidden>
+                    <dt>Mã giao dịch</dt>
+                    <dd id="confirm-ref-text">—</dd>
+                </div>
+            </dl>
+        </div>
+        <div class="cashier-modal__foot">
+            <button type="button" class="cashier-btn cashier-btn--ghost" data-close-modal>Quay lại kiểm tra</button>
+            <button type="button" class="cashier-btn cashier-btn--primary" id="submit-pay-confirm-btn">
+                Hoàn tất &amp; Xuất hóa đơn
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal xác nhận hủy đơn -->
+<div class="cashier-modal" id="cancel-order-modal" role="dialog" aria-modal="true" aria-labelledby="cancel-order-title" hidden>
+    <div class="cashier-modal__backdrop" data-close-modal></div>
+    <div class="cashier-modal__dialog">
+        <div class="cashier-modal__head">
+            <h3 id="cancel-order-title">Xác nhận hủy đơn {{ selected_order.code }}</h3>
+            <button type="button" class="cashier-modal__close" data-close-modal aria-label="Đóng">×</button>
+        </div>
+        <form method="post" action="{% url 'cashier-cancel-order' selected_order.order_id %}">
+            {% csrf_token %}
+            <input type="hidden" name="tab" value="{{ current_tab }}">
+            <input type="hidden" name="q" value="{{ keyword }}">
+            <div class="cashier-modal__body">
+                <p>Đơn hàng sẽ chuyển sang trạng thái <strong>Đã hủy</strong> và không thể hoàn tác.</p>
+                <div class="cashier-field">
+                    <label for="cancel-reason-input">Lý do hủy đơn <span class="required-mark">*</span></label>
+                    <textarea
+                        id="cancel-reason-input"
+                        class="cashier-textarea"
+                        name="reason"
+                        rows="3"
+                        maxlength="300"
+                        placeholder="Nhập lý do hủy đơn..."
+                        required
+                    ></textarea>
+                </div>
+            </div>
+            <div class="cashier-modal__foot">
+                <button type="button" class="cashier-btn cashier-btn--ghost" data-close-modal>Đóng</button>
+                <button type="submit" class="cashier-btn cashier-btn--danger">Xác nhận hủy đơn</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
