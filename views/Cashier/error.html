@@ -1,0 +1,12 @@
+{% extends 'Cashier/base.html' %}
+
+{% block title %}Dữ liệu tạm thời không khả dụng | No Name{% endblock %}
+
+{% block cashier_content %}
+    <section class="cashier-card cashier-empty-state">
+        <p class="cashier-eyebrow">503 · Tạm thời không khả dụng</p>
+        <h1>Không thể tải dữ liệu quầy thu ngân</h1>
+        <p>Kết nối cơ sở dữ liệu đang gặp sự cố. Vui lòng thử tải lại sau ít phút.</p>
+        <a class="cashier-btn cashier-btn--primary" href="{% url 'cashier-pos' %}">Thử lại</a>
+    </section>
+{% endblock %}

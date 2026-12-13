@@ -1,0 +1,12 @@
+{% extends 'Cashier/base.html' %}
+
+{% block title %}Không có quyền | No Name{% endblock %}
+
+{% block cashier_content %}
+    <section class="cashier-card cashier-empty-state">
+        <p class="cashier-eyebrow">403 · Truy cập bị từ chối</p>
+        <h1>Tính năng chỉ dành cho Nhân viên thu ngân</h1>
+        <p>Tài khoản hiện tại không có quyền truy cập khu vực Cashier.</p>
+        <a class="cashier-btn cashier-btn--primary" href="{% url 'dashboard' %}">Quay lại trang của tôi</a>
+    </section>
+{% endblock %}

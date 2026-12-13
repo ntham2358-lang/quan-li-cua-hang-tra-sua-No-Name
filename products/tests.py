@@ -414,3 +414,420 @@ class OwnerAccountCreationPageTests(SimpleTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Tạo tài khoản')
         self.assertNotContains(response, '<option value="Owner">', html=False)
+
+
+class CashierFormTests(SimpleTestCase):
+    def test_payment_form_requires_cash_received_for_cash_method(self):
+        from controllers.Cashier.cashier_forms import PaymentConfirmForm
+
+        form = PaymentConfirmForm({'payment_method': 'Tiền mặt'})
+        self.assertFalse(form.is_valid())
+        self.assertIn('cash_received', form.errors)
+
+    def test_payment_form_allows_qr_without_cash_received(self):
+        from controllers.Cashier.cashier_forms import PaymentConfirmForm
+
+        form = PaymentConfirmForm({
+            'payment_method': 'Chuyển khoản QR',
+            'transaction_ref': 'FT261213001',
+        })
+        self.assertTrue(form.is_valid())
+        self.assertIsNone(form.cleaned_data['cash_received'])
+        self.assertEqual(form.cleaned_data['transaction_ref'], 'FT261213001')
+
+    def test_promotion_form_normalizes_uppercase(self):
+        from controllers.Cashier.cashier_forms import PromotionApplyForm
+
+        form = PromotionApplyForm({'promo_code': '  welcome10 '})
+        self.assertTrue(form.is_valid())
+        self.assertEqual(form.cleaned_data['promo_code'], 'WELCOME10')
+
+    def test_history_filter_rejects_reversed_dates(self):
+        from controllers.Cashier.cashier_forms import PaymentHistoryFilterForm
+
+        form = PaymentHistoryFilterForm({
+            'start_date': '2026-12-15',
+            'end_date': '2026-12-10',
+            'payment_method': '',
+            'keyword': '',
+        })
+        self.assertFalse(form.is_valid())
+        self.assertIn('end_date', form.errors)
+
+
+class CashierModelTests(SimpleTestCase):
+    def make_cursor(self, fetchone_values):
+        cursor = MagicMock()
+        cursor.fetchone.side_effect = list(fetchone_values)
+        cursor_context = MagicMock()
+        cursor_context.__enter__.return_value = cursor
+        return cursor, cursor_context
+
+    def test_complete_payment_rejects_insufficient_cash_before_pg_call(self):
+        from decimal import Decimal
+        from models.Cashier.cashier_order_model import (
+            CashierValidationError,
+            complete_order_payment,
+        )
+
+        cursor, cursor_context = self.make_cursor([
+            (12, 'Chờ thanh toán', Decimal('50000'), Decimal('0'), Decimal('50000'), None, None),
+        ])
+        cursor.description = [
+            SimpleNamespace(name=col)
+            for col in (
+                'order_id',
+                'order_status',
+                'subtotal_amount',
+                'discount_amount',
+                'total_amount',
+                'promotion_id',
+                'customer_id',
+            )
+        ]
+
+        with (
+            patch(
+                'models.Cashier.cashier_order_model.transaction.atomic',
+                return_value=nullcontext(),
+            ),
+            patch('models.Cashier.cashier_order_model.connection') as database,
+        ):
+            database.cursor.return_value = cursor_context
+            with self.assertRaises(CashierValidationError):
+                complete_order_payment(
+                    order_id=12,
+                    payment_method='Tiền mặt',
+                    cash_received=Decimal('40000'),
+                    transaction_ref=None,
+                    user_id=9,
+                    cashier_staff_id=11,
+                    ip_address='127.0.0.1',
+                )
+
+        cursor.execute.assert_called_once()
+
+    def test_complete_payment_calls_pg_function_and_writes_audit_log(self):
+        from decimal import Decimal
+        from models.Cashier.cashier_order_model import complete_order_payment
+
+        cursor, cursor_context = self.make_cursor([
+            (12, 'Chờ thanh toán', Decimal('50000'), Decimal('5000'), Decimal('45000'), 2, None),
+            (88,),
+        ])
+        cursor.description = [
+            SimpleNamespace(name=col)
+            for col in (
+                'order_id',
+                'order_status',
+                'subtotal_amount',
+                'discount_amount',
+                'total_amount',
+                'promotion_id',
+                'customer_id',
+            )
+        ]
+
+        with (
+            patch(
+                'models.Cashier.cashier_order_model.transaction.atomic',
+                return_value=nullcontext(),
+            ),
+            patch('models.Cashier.cashier_order_model.connection') as database,
+        ):
+            database.cursor.return_value = cursor_context
+            payment_id = complete_order_payment(
+                order_id=12,
+                payment_method='Tiền mặt',
+                cash_received=Decimal('50000'),
+                transaction_ref=None,
+                user_id=9,
+                cashier_staff_id=11,
+                ip_address='127.0.0.1',
+            )
+
+        self.assertEqual(payment_id, 88)
+        self.assertEqual(cursor.execute.call_count, 3)
+        self.assertIn('fn_complete_order_payment', cursor.execute.call_args_list[1].args[0])
+        self.assertIn('INSERT INTO audit_logs', cursor.execute.call_args_list[2].args[0])
+
+    def test_apply_promotion_maps_pg_exception_to_validation_error(self):
+        from decimal import Decimal
+        from models.Cashier.cashier_order_model import (
+            CashierValidationError,
+            apply_promotion,
+        )
+
+        cursor = MagicMock()
+        cursor.description = [
+            SimpleNamespace(name=col)
+            for col in (
+                'order_id',
+                'order_status',
+                'promotion_id',
+                'subtotal_amount',
+                'discount_amount',
+                'total_amount',
+                'points_redeemed',
+            )
+        ]
+        cursor.fetchone.return_value = (
+            12,
+            'Chờ thanh toán',
+            None,
+            Decimal('30000'),
+            Decimal('0'),
+            Decimal('30000'),
+            0,
+        )
+        cursor.execute.side_effect = [
+            None,
+            DatabaseError('ERROR: Mã khuyến mãi không hợp lệ/hết hạn\nCONTEXT: PL/pgSQL'),
+        ]
+        cursor_context = MagicMock()
+        cursor_context.__enter__.return_value = cursor
+
+        with (
+            patch(
+                'models.Cashier.cashier_order_model.transaction.atomic',
+                return_value=nullcontext(),
+            ),
+            patch('models.Cashier.cashier_order_model.connection') as database,
+        ):
+            database.cursor.return_value = cursor_context
+            with self.assertRaises(CashierValidationError) as ctx:
+                apply_promotion(
+                    order_id=12,
+                    promo_code='EXPIRED',
+                    user_id=9,
+                    ip_address='127.0.0.1',
+                )
+
+        self.assertIn('Mã khuyến mãi không hợp lệ/hết hạn', ctx.exception.message)
+
+
+@override_settings(ALLOWED_HOSTS=['testserver'])
+class CashierViewsTests(SimpleTestCase):
+    def make_request(self, path, method='GET', data=None, user_id=9, role_id=4):
+        from django.contrib.auth.models import AnonymousUser
+        from django.contrib.messages.storage.fallback import FallbackStorage
+        from django.test import RequestFactory
+
+        factory = RequestFactory()
+        request = factory.post(path, data or {}) if method == 'POST' else factory.get(path, data or {})
+        request.session = SimpleNamespace(
+            get=lambda key, default=None: {
+                'user_id': user_id,
+                'role_id': role_id,
+            }.get(key, default),
+            set_expiry=MagicMock(),
+        )
+        request._messages = FallbackStorage(request)
+        request.user = AnonymousUser()
+        return request
+
+    def sample_summary(self):
+        from decimal import Decimal
+
+        return {
+            'pending_count': 1,
+            'pending_total': Decimal('45000'),
+            'today_paid_count': 2,
+            'today_revenue': Decimal('95000'),
+            'today_cash': Decimal('55000'),
+            'today_qr': Decimal('40000'),
+        }
+
+    def sample_order_detail(self, paid=False):
+        from datetime import datetime, timezone
+        from decimal import Decimal
+
+        return {
+            'order_id': 15,
+            'staff_id': 6,
+            'customer_id': None,
+            'promotion_id': 1,
+            'created_at': datetime(2026, 12, 13, 9, 0, tzinfo=timezone.utc),
+            'subtotal_amount': Decimal('50000'),
+            'discount_amount': Decimal('5000'),
+            'points_redeemed': 0,
+            'total_amount': Decimal('45000'),
+            'order_status': 'Đã thanh toán' if paid else 'Chờ thanh toán',
+            'note': 'Ít đá',
+            'order_staff_name': 'Thanh Truc',
+            'customer_name': None,
+            'customer_phone': None,
+            'customer_points': None,
+            'promo_code': 'GIAM5K',
+            'promo_name': 'Giảm 5K',
+            'promo_discount_type': 'FIXED',
+            'promo_discount_value': Decimal('5000'),
+            'payment_id': 42 if paid else None,
+            'payment_method': 'Tiền mặt' if paid else None,
+            'amount_paid': Decimal('45000') if paid else None,
+            'cash_received': Decimal('50000') if paid else None,
+            'change_amount': Decimal('5000') if paid else Decimal('0'),
+            'paid_at': datetime(2026, 12, 13, 9, 5, tzinfo=timezone.utc) if paid else None,
+            'transaction_ref': None,
+            'payment_status': 'SUCCESS' if paid else None,
+            'total_cups': 1,
+            'items': [
+                {
+                    'order_detail_id': 101,
+                    'product_id': 1,
+                    'size_id': 2,
+                    'product_name_snapshot': 'Trà sữa truyền thống',
+                    'base_price_snapshot': Decimal('35000'),
+                    'size_name_snapshot': 'M',
+                    'size_price_snapshot': Decimal('5000'),
+                    'sugar_level': '50%',
+                    'ice_level': '70%',
+                    'quantity': 1,
+                    'item_note': '',
+                    'line_total': Decimal('50000'),
+                    'unit_price': Decimal('50000'),
+                    'toppings': [
+                        {
+                            'order_detail_id': 101,
+                            'topping_id': 1,
+                            'topping_name_snapshot': 'Trân châu đen',
+                            'quantity': 1,
+                            'price_snapshot': Decimal('10000'),
+                        }
+                    ],
+                }
+            ],
+        }
+
+    @patch('controllers.login.login.auth_decorators.get_current_account')
+    def test_non_cashier_gets_403_on_cashier_pos(self, get_current_account_mock):
+        from controllers.Cashier.cashier_controller import cashier_pos
+
+        get_current_account_mock.return_value = {
+            'user_id': 7,
+            'staff_id': 9,
+            'role_id': 5,
+            'role_name': 'Barista',
+            'full_name': 'Le van truong',
+        }
+
+        response = cashier_pos(self.make_request('/cashier/', user_id=7, role_id=5))
+        self.assertEqual(response.status_code, 403)
+        self.assertContains(response, 'Nhân viên thu ngân', status_code=403)
+
+    @patch('controllers.Cashier.cashier_controller.list_active_promotions', return_value=[])
+    @patch('controllers.Cashier.cashier_controller.get_order_detail')
+    @patch('controllers.Cashier.cashier_controller.list_orders')
+    @patch('controllers.Cashier.cashier_controller.get_cashier_summary')
+    @patch('controllers.login.login.auth_decorators.get_current_account')
+    def test_cashier_pos_renders_order_detail_and_payment_panel(
+        self,
+        get_current_account_mock,
+        summary_mock,
+        list_orders_mock,
+        detail_mock,
+        promos_mock,
+    ):
+        from datetime import datetime, timezone
+        from decimal import Decimal
+        from controllers.Cashier.cashier_controller import cashier_pos
+
+        get_current_account_mock.return_value = {
+            'user_id': 9,
+            'staff_id': 11,
+            'role_id': 4,
+            'role_name': 'Cashier',
+            'full_name': 'hoai',
+        }
+        summary_mock.return_value = self.sample_summary()
+        list_orders_mock.return_value = [
+            {
+                'order_id': 15,
+                'created_at': datetime(2026, 12, 13, 9, 0, tzinfo=timezone.utc),
+                'subtotal_amount': Decimal('50000'),
+                'discount_amount': Decimal('5000'),
+                'points_redeemed': 0,
+                'total_amount': Decimal('45000'),
+                'order_status': 'Chờ thanh toán',
+                'note': 'Ít đá',
+                'promotion_id': 1,
+                'customer_id': None,
+                'order_staff_name': 'Thanh Truc',
+                'customer_name': None,
+                'customer_phone': None,
+                'promo_code': 'GIAM5K',
+                'payment_id': None,
+                'payment_method': None,
+                'paid_at': None,
+                'payment_status': None,
+                'total_cups': 1,
+                'line_count': 1,
+            }
+        ]
+        detail_mock.return_value = self.sample_order_detail(paid=False)
+
+        response = cashier_pos(self.make_request('/cashier/'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Trà sữa truyền thống')
+        self.assertContains(response, 'Trân châu đen')
+        self.assertContains(response, 'GIAM5K')
+        self.assertContains(response, '45.000 ₫')
+        self.assertContains(response, 'Xác nhận thanh toán')
+
+    @patch('controllers.Cashier.cashier_controller.get_order_detail')
+    @patch('controllers.Cashier.cashier_controller.get_cashier_summary')
+    @patch('controllers.login.login.auth_decorators.get_current_account')
+    def test_cashier_receipt_renders_paid_invoice(
+        self,
+        get_current_account_mock,
+        summary_mock,
+        detail_mock,
+    ):
+        from controllers.Cashier.cashier_controller import cashier_receipt
+
+        get_current_account_mock.return_value = {
+            'user_id': 9,
+            'staff_id': 11,
+            'role_id': 4,
+            'role_name': 'Cashier',
+            'full_name': 'hoai',
+        }
+        summary_mock.return_value = self.sample_summary()
+        detail_mock.return_value = self.sample_order_detail(paid=True)
+
+        response = cashier_receipt(
+            self.make_request('/cashier/orders/15/receipt/?paid=1'),
+            order_id=15,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'HD-000042')
+        self.assertContains(response, 'HÓA ĐƠN BÁN HÀNG')
+        self.assertContains(response, 'In hóa đơn')
+
+    @patch('controllers.Cashier.cashier_controller.complete_order_payment', return_value=42)
+    @patch('controllers.login.login.auth_decorators.get_current_account')
+    def test_cashier_complete_payment_redirects_to_receipt(
+        self,
+        get_current_account_mock,
+        pay_mock,
+    ):
+        from controllers.Cashier.cashier_controller import cashier_complete_payment
+
+        get_current_account_mock.return_value = {
+            'user_id': 9,
+            'staff_id': 11,
+            'role_id': 4,
+            'role_name': 'Cashier',
+            'full_name': 'hoai',
+        }
+        request = self.make_request(
+            '/cashier/orders/15/pay/',
+            method='POST',
+            data={'payment_method': 'Tiền mặt', 'cash_received': '50000'},
+        )
+        response = cashier_complete_payment(request, order_id=15)
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response['Location'], '/cashier/orders/15/receipt/?paid=1')
+        pay_mock.assert_called_once()
+
