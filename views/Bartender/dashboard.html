@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Giao Diện Pha Chế (Bartender) - Trà Sữa No Name</title>
+    <title>Pha Chế (Bartender) - No Name Milk Tea</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
     <style>
@@ -16,18 +16,15 @@
             --accent-making: #06b6d4;
             --accent-done: #22c55e;
         }
-
         body {
             background-color: var(--bg-main);
             color: #f1f5f9;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
-
         .topbar {
             background-color: var(--bg-card);
             border-bottom: 1px solid var(--border-line);
         }
-
         .order-card {
             background-color: var(--bg-card);
             border: 1px solid var(--border-line);
@@ -35,27 +32,10 @@
             height: 100%;
             display: flex;
             flex-direction: column;
-            transition: transform 0.15s ease, box-shadow 0.15s ease;
         }
-
-        .order-card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-        }
-
-        .order-card[data-state="pending"] {
-            border-top: 4px solid var(--accent-pending);
-        }
-
-        .order-card[data-state="making"] {
-            border-top: 4px solid var(--accent-making);
-        }
-
-        .order-card[data-state="done"] {
-            border-top: 4px solid var(--accent-done);
-            opacity: 0.78;
-        }
-
+        .order-card[data-state="pending"] { border-top: 4px solid var(--accent-pending); }
+        .order-card[data-state="making"] { border-top: 4px solid var(--accent-making); }
+        .order-card[data-state="done"] { border-top: 4px solid var(--accent-done); opacity: 0.78; }
         .item-row {
             background-color: var(--bg-soft);
             border: 1px solid var(--border-line);
@@ -63,16 +43,11 @@
             padding: 10px 12px;
             margin-bottom: 10px;
         }
-
-        .item-row:last-child {
-            margin-bottom: 0;
-        }
-
+        .item-row:last-child { margin-bottom: 0; }
         .item-row.item-done .item-title {
             text-decoration: line-through;
             color: #94a3b8;
         }
-
         .custom-chip {
             display: inline-block;
             background-color: #161920;
@@ -83,7 +58,6 @@
             border-radius: 999px;
             margin: 3px 4px 0 0;
         }
-
         .note-box {
             color: #fca5a5;
             background-color: rgba(239, 68, 68, 0.12);
@@ -93,7 +67,6 @@
             font-size: 0.82rem;
             margin-top: 6px;
         }
-
         .status-pill {
             font-size: 0.78rem;
             font-weight: 600;
@@ -103,8 +76,6 @@
     </style>
 </head>
 <body>
-
-    <!-- Thanh điều hướng quầy pha chế -->
     <nav class="navbar navbar-dark topbar px-3 px-lg-4 py-3 sticky-top">
         <div class="container-fluid g-0 d-flex flex-wrap justify-content-between align-items-center gap-3">
             <div class="d-flex align-items-center gap-3">
@@ -114,8 +85,7 @@
                 <span class="badge bg-dark border border-secondary text-light" id="live-clock">--:--:--</span>
             </div>
 
-            <!-- Bộ lọc danh sách đơn cần làm -->
-            <div class="btn-group" role="group" aria-label="Lọc đơn hàng">
+            <div class="btn-group" role="group">
                 <button type="button" class="btn btn-sm btn-outline-light active" onclick="filterByState('all', this)">
                     Tất cả (<span id="stat-all">0</span>)
                 </button>
@@ -126,7 +96,7 @@
                     Đang pha (<span id="stat-making">0</span>)
                 </button>
                 <button type="button" class="btn btn-sm btn-outline-success" onclick="filterByState('done', this)">
-                    Hoàn thành (<span id="stat-done">0</span>)
+                    Đã xong (<span id="stat-done">0</span>)
                 </button>
             </div>
 
@@ -134,24 +104,22 @@
                 <span class="small text-light">
                     <i class="bi bi-person-badge text-warning"></i> Bartender: <strong>Trường</strong>
                 </span>
-                <a href="/logout" class="btn btn-sm btn-outline-secondary">Đăng xuất</a>
+                <button type="button" class="btn btn-sm btn-outline-light" onclick="reloadOrders()">
+                    <i class="bi bi-arrow-clockwise"></i> Tải lại
+                </button>
             </div>
         </div>
     </nav>
 
-    <!-- Danh sách đơn cần làm -->
     <main class="container-fluid p-3 p-lg-4">
         <div class="row g-4" id="order-board"></div>
     </main>
 
-    <!-- Modal xem chi tiết món & tùy chỉnh -->
     <div class="modal fade" id="customizeModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content bg-dark text-light border-secondary">
                 <div class="modal-header border-secondary">
-                    <h5 class="modal-title">
-                        <i class="bi bi-sliders text-info"></i> Chi Tiết &amp; Tùy Chỉnh Món
-                    </h5>
+                    <h5 class="modal-title"><i class="bi bi-sliders text-info"></i> Chi Tiết &amp; Tùy Chỉnh Món</h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
@@ -167,41 +135,41 @@
                         <div class="col-4">
                             <label class="form-label small">Size</label>
                             <select class="form-select form-select-sm bg-secondary text-white border-0" id="edit-size">
-                                <option value="S">Size S</option>
-                                <option value="M">Size M</option>
-                                <option value="L">Size L</option>
+                                <option value="S">S</option>
+                                <option value="M">M</option>
+                                <option value="L">L</option>
                             </select>
                         </div>
                         <div class="col-4">
-                            <label class="form-label small">Mức đường</label>
+                            <label class="form-label small">Độ ngọt</label>
                             <select class="form-select form-select-sm bg-secondary text-white border-0" id="edit-sugar">
-                                <option value="0% Đường">0% Đường</option>
-                                <option value="30% Đường">30% Đường</option>
-                                <option value="50% Đường">50% Đường</option>
-                                <option value="70% Đường">70% Đường</option>
-                                <option value="100% Đường">100% Đường</option>
+                                <option value="0%">0%</option>
+                                <option value="30%">30%</option>
+                                <option value="50%">50%</option>
+                                <option value="70%">70%</option>
+                                <option value="100%">100%</option>
                             </select>
                         </div>
                         <div class="col-4">
-                            <label class="form-label small">Mức đá</label>
+                            <label class="form-label small">Đá</label>
                             <select class="form-select form-select-sm bg-secondary text-white border-0" id="edit-ice">
-                                <option value="Không đá">Không đá</option>
-                                <option value="30% Đá">30% Đá</option>
-                                <option value="50% Đá">50% Đá</option>
-                                <option value="70% Đá">70% Đá</option>
-                                <option value="100% Đá">100% Đá</option>
+                                <option value="0%">0%</option>
+                                <option value="30%">30%</option>
+                                <option value="50%">50%</option>
+                                <option value="70%">70%</option>
+                                <option value="100%">100%</option>
                             </select>
                         </div>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label small">Topping / Tùy chọn thêm</label>
-                        <input type="text" class="form-control form-control-sm bg-secondary text-white border-0" id="edit-toppings" placeholder="VD: Trân châu đen, Kem cheese...">
+                        <label class="form-label small">Topping</label>
+                        <input type="text" class="form-control form-control-sm bg-secondary text-white border-0" id="edit-toppings" placeholder="VD: Trân châu đen, Kem cheese">
                     </div>
 
                     <div class="mb-2">
-                        <label class="form-label small">Ghi chú pha chế</label>
-                        <textarea class="form-control form-control-sm bg-secondary text-white border-0" id="edit-note" rows="2" placeholder="Ghi chú thêm cho pha chế..."></textarea>
+                        <label class="form-label small">Ghi chú món</label>
+                        <textarea class="form-control form-control-sm bg-secondary text-white border-0" id="edit-note" rows="2"></textarea>
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
@@ -216,161 +184,85 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        // Dữ liệu mẫu (khi ghép Flask có thể thay bằng {{ orders_json | tojson }})
-        let orders = [
-            {
-                id: 'DH012',
-                location: 'Bàn 04',
-                createdAt: '12:52',
-                cashier: 'Thu ngân 1',
-                state: 'pending', // pending | making | done
-                items: [
-                    {
-                        id: 1,
-                        name: 'Trà Sữa Trân Châu Đường Đen',
-                        qty: 1,
-                        size: 'L',
-                        sugar: '50% Đường',
-                        ice: '50% Đá',
-                        toppings: ['Trân châu đen'],
-                        note: 'Ít ngọt, lắc đều tay',
-                        done: false
-                    },
-                    {
-                        id: 2,
-                        name: 'Lục Trà Nhài Kem Cheese',
-                        qty: 2,
-                        size: 'M',
-                        sugar: '70% Đường',
-                        ice: '70% Đá',
-                        toppings: ['Kem cheese'],
-                        note: '',
-                        done: false
-                    }
-                ]
-            },
-            {
-                id: 'DH013',
-                location: 'Mang đi',
-                createdAt: '12:55',
-                cashier: 'Thu ngân 1',
-                state: 'making',
-                items: [
-                    {
-                        id: 3,
-                        name: 'Trà Ô Long Đào',
-                        qty: 1,
-                        size: 'L',
-                        sugar: '30% Đường',
-                        ice: '50% Đá',
-                        toppings: ['Đào miếng', 'Thạch nha đam'],
-                        note: 'Tách riêng đá nếu khách yêu cầu',
-                        done: true
-                    }
-                ]
-            },
-            {
-                id: 'DH014',
-                location: 'Bàn 01',
-                createdAt: '12:44',
-                cashier: 'Thu ngân 2',
-                state: 'done',
-                items: [
-                    {
-                        id: 4,
-                        name: 'Sữa Tươi Trân Châu Đường Đen',
-                        qty: 1,
-                        size: 'M',
-                        sugar: '100% Đường',
-                        ice: '50% Đá',
-                        toppings: ['Trân châu đen'],
-                        note: '',
-                        done: true
-                    }
-                ]
-            }
-        ];
-
-        let currentFilter = 'all';
+        let orders = {{ orders_json | tojson | safe }};
+        let currentFilter = "{{ active_state or 'all' }}";
         let customizeModalInstance = null;
 
-        document.addEventListener('DOMContentLoaded', () => {
-            customizeModalInstance = new bootstrap.Modal(document.getElementById('customizeModal'));
+        document.addEventListener("DOMContentLoaded", () => {
+            customizeModalInstance = new bootstrap.Modal(document.getElementById("customizeModal"));
             renderBoard();
             updateClock();
             setInterval(updateClock, 1000);
         });
 
         function updateClock() {
-            const now = new Date();
-            document.getElementById('live-clock').textContent = now.toLocaleTimeString('vi-VN');
+            document.getElementById("live-clock").textContent = new Date().toLocaleTimeString("vi-VN");
         }
 
         function filterByState(state, btnEl) {
             currentFilter = state;
-            document.querySelectorAll('.btn-group .btn').forEach(b => b.classList.remove('active'));
-            btnEl.classList.add('active');
+            document.querySelectorAll(".btn-group .btn").forEach(b => b.classList.remove("active"));
+            if (btnEl) btnEl.classList.add("active");
             renderBoard();
         }
 
+        async function reloadOrders() {
+            const res = await fetch("/bartender/api/orders?state=all");
+            if (!res.ok) return;
+            const data = await res.json();
+            if (data.success) {
+                orders = data.orders;
+                renderBoard();
+            }
+        }
+
         function getStateMeta(state) {
-            if (state === 'pending') {
-                return { label: 'Chờ pha chế', badgeClass: 'bg-warning text-dark' };
-            }
-            if (state === 'making') {
-                return { label: 'Đang pha chế', badgeClass: 'bg-info text-dark' };
-            }
-            return { label: 'Hoàn thành', badgeClass: 'bg-success text-white' };
+            if (state === "pending") return { label: "Chờ pha chế", badgeClass: "bg-warning text-dark" };
+            if (state === "making") return { label: "Đang pha chế", badgeClass: "bg-info text-dark" };
+            return { label: "Đã xong", badgeClass: "bg-success text-white" };
         }
 
         function renderBoard() {
             updateStats();
-            const board = document.getElementById('order-board');
-            const filtered = currentFilter === 'all'
-                ? orders
-                : orders.filter(o => o.state === currentFilter);
+            const board = document.getElementById("order-board");
+            const filtered = currentFilter === "all" ? orders : orders.filter(o => o.state === currentFilter);
 
             if (filtered.length === 0) {
-                board.innerHTML = `
-                    <div class="col-12 text-center py-5 text-secondary">
-                        <i class="bi bi-cup fs-1 d-block mb-2"></i>
-                        Không có đơn hàng nào ở trạng thái này.
-                    </div>`;
+                board.innerHTML = `<div class="col-12 text-center py-5 text-secondary">Không có đơn hàng ở trạng thái này.</div>`;
                 return;
             }
 
             board.innerHTML = filtered.map(order => {
                 const meta = getStateMeta(order.state);
                 const itemsHtml = order.items.map(item => {
-                    const toppingText = item.toppings.length ? item.toppings.join(', ') : 'Không topping';
+                    const toppingText = (item.toppings && item.toppings.length) ? item.toppings.join(", ") : "Không topping";
                     return `
-                        <div class="item-row ${item.done ? 'item-done' : ''}">
+                        <div class="item-row ${item.done ? "item-done" : ""}">
                             <div class="d-flex justify-content-between align-items-start gap-2">
                                 <div class="form-check">
                                     <input class="form-check-input" type="checkbox"
                                         id="chk-${order.id}-${item.id}"
-                                        ${item.done ? 'checked' : ''}
-                                        onchange="toggleItemStatus('${order.id}', ${item.id})">
+                                        ${item.done ? "checked" : ""}
+                                        onchange="toggleItemStatus(${order.id}, ${item.id})">
                                     <label class="form-check-label fw-semibold item-title" for="chk-${order.id}-${item.id}">
                                         ${item.qty}x ${escapeHtml(item.name)}
                                     </label>
                                 </div>
                                 <button type="button" class="btn btn-sm btn-outline-info py-0 px-2"
-                                    title="Xem chi tiết & tùy chỉnh"
-                                    onclick="openCustomizeModal('${order.id}', ${item.id})">
+                                    onclick="openCustomizeModal(${order.id}, ${item.id})">
                                     <i class="bi bi-sliders"></i> Tùy chỉnh
                                 </button>
                             </div>
                             <div class="mt-1">
                                 <span class="custom-chip">Size ${escapeHtml(item.size)}</span>
-                                <span class="custom-chip">${escapeHtml(item.sugar)}</span>
-                                <span class="custom-chip">${escapeHtml(item.ice)}</span>
+                                <span class="custom-chip">Ngọt ${escapeHtml(item.sugar)}</span>
+                                <span class="custom-chip">Đá ${escapeHtml(item.ice)}</span>
                                 <span class="custom-chip"><i class="bi bi-plus-circle"></i> ${escapeHtml(toppingText)}</span>
                             </div>
-                            ${item.note ? `<div class="note-box"><i class="bi bi-chat-left-text"></i> ${escapeHtml(item.note)}</div>` : ''}
+                            ${item.note ? `<div class="note-box"><i class="bi bi-chat-left-text"></i> ${escapeHtml(item.note)}</div>` : ""}
                         </div>
                     `;
-                }).join('');
+                }).join("");
 
                 return `
                     <div class="col-12 col-md-6 col-xl-4">
@@ -378,134 +270,110 @@
                             <div class="d-flex justify-content-between align-items-start border-bottom border-secondary pb-2 mb-3">
                                 <div>
                                     <div class="d-flex align-items-center gap-2">
-                                        <h5 class="fw-bold mb-0">#${escapeHtml(order.id)}</h5>
+                                        <h5 class="fw-bold mb-0">#${escapeHtml(String(order.id))}</h5>
                                         <span class="badge bg-primary">${escapeHtml(order.location)}</span>
                                     </div>
-                                    <small class="text-secondary">${escapeHtml(order.cashier)} • Lúc ${escapeHtml(order.createdAt)}</small>
+                                    <small class="text-secondary">${escapeHtml(order.staffName)} • ${escapeHtml(order.createdAt)}</small>
                                 </div>
                                 <span class="status-pill ${meta.badgeClass}">${meta.label}</span>
                             </div>
-
-                            <div class="flex-grow-1 mb-3">
-                                ${itemsHtml}
-                            </div>
-
-                            <div class="pt-2 border-top border-secondary d-grid gap-2">
-                                ${renderOrderActionButton(order)}
-                            </div>
+                            <div class="flex-grow-1 mb-3">${itemsHtml}</div>
+                            <div class="pt-2 border-top border-secondary d-grid">${renderOrderActionButton(order)}</div>
                         </div>
                     </div>
                 `;
-            }).join('');
+            }).join("");
         }
 
         function renderOrderActionButton(order) {
-            if (order.state === 'pending') {
-                return `
-                    <button type="button" class="btn btn-warning fw-bold" onclick="setOrderState('${order.id}', 'making')">
-                        <i class="bi bi-play-fill"></i> Bắt đầu pha chế
-                    </button>`;
+            if (order.state === "pending") {
+                return `<button type="button" class="btn btn-warning fw-bold" onclick="setOrderState(${order.id}, 'making')"><i class="bi bi-play-fill"></i> Bắt đầu pha chế</button>`;
             }
-            if (order.state === 'making') {
-                return `
-                    <button type="button" class="btn btn-success fw-bold" onclick="setOrderState('${order.id}', 'done')">
-                        <i class="bi bi-check2-circle"></i> Hoàn thành đơn
-                    </button>`;
+            if (order.state === "making") {
+                return `<button type="button" class="btn btn-success fw-bold" onclick="setOrderState(${order.id}, 'done')"><i class="bi bi-check2-circle"></i> Hoàn thành đơn</button>`;
             }
-            return `
-                <button type="button" class="btn btn-outline-secondary" disabled>
-                    <i class="bi bi-check-all"></i> Đã hoàn thành
-                </button>`;
+            return `<button type="button" class="btn btn-outline-secondary" disabled><i class="bi bi-check-all"></i> Đã xong</button>`;
         }
 
-        function toggleItemStatus(orderId, itemId) {
-            const order = orders.find(o => o.id === orderId);
-            if (!order) return;
-            const item = order.items.find(i => i.id === itemId);
-            if (!item) return;
-
-            item.done = !item.done;
-            if (order.state === 'pending' && item.done) {
-                order.state = 'making';
+        async function toggleItemStatus(orderId, itemId) {
+            const res = await fetch(`/bartender/api/orders/${orderId}/items/${itemId}/toggle`, { method: "POST" });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (data.success && data.order) {
+                orders = orders.map(o => Number(o.id) === Number(orderId) ? data.order : o);
+                renderBoard();
             }
-            renderBoard();
         }
 
-        function setOrderState(orderId, newState) {
-            const order = orders.find(o => o.id === orderId);
-            if (!order) return;
-
-            order.state = newState;
-            if (newState === 'done') {
-                order.items.forEach(i => i.done = true);
+        async function setOrderState(orderId, newState) {
+            const res = await fetch(`/bartender/api/orders/${orderId}/status`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ state: newState })
+            });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (data.success && data.order) {
+                orders = orders.map(o => Number(o.id) === Number(orderId) ? data.order : o);
+                renderBoard();
             }
-
-            // Khi nối backend Flask, gọi API cập nhật trạng thái đơn tại đây:
-            // fetch('/api/bartender/orders/status', {
-            //     method: 'POST',
-            //     headers: { 'Content-Type': 'application/json' },
-            //     body: JSON.stringify({ order_id: orderId, state: newState })
-            // });
-
-            renderBoard();
         }
 
         function openCustomizeModal(orderId, itemId) {
-            const order = orders.find(o => o.id === orderId);
+            const order = orders.find(o => Number(o.id) === Number(orderId));
             if (!order) return;
-            const item = order.items.find(i => i.id === itemId);
+            const item = order.items.find(i => Number(i.id) === Number(itemId));
             if (!item) return;
 
-            document.getElementById('edit-order-id').value = orderId;
-            document.getElementById('edit-item-id').value = itemId;
-            document.getElementById('edit-item-name').textContent = `${item.qty}x ${item.name}`;
-            document.getElementById('edit-size').value = item.size;
-            document.getElementById('edit-sugar').value = item.sugar;
-            document.getElementById('edit-ice').value = item.ice;
-            document.getElementById('edit-toppings').value = item.toppings.join(', ');
-            document.getElementById('edit-note').value = item.note || '';
-
+            document.getElementById("edit-order-id").value = orderId;
+            document.getElementById("edit-item-id").value = itemId;
+            document.getElementById("edit-item-name").textContent = `${item.qty}x ${item.name}`;
+            document.getElementById("edit-size").value = item.size;
+            document.getElementById("edit-sugar").value = item.sugar;
+            document.getElementById("edit-ice").value = item.ice;
+            document.getElementById("edit-toppings").value = (item.toppings || []).join(", ");
+            document.getElementById("edit-note").value = item.note || "";
             customizeModalInstance.show();
         }
 
-        function saveItemCustomization() {
-            const orderId = document.getElementById('edit-order-id').value;
-            const itemId = Number(document.getElementById('edit-item-id').value);
-            const order = orders.find(o => o.id === orderId);
-            if (!order) return;
-            const item = order.items.find(i => i.id === itemId);
-            if (!item) return;
+        async function saveItemCustomization() {
+            const orderId = document.getElementById("edit-order-id").value;
+            const itemId = Number(document.getElementById("edit-item-id").value);
+            const payload = {
+                size: document.getElementById("edit-size").value,
+                sugar: document.getElementById("edit-sugar").value,
+                ice: document.getElementById("edit-ice").value,
+                toppings: document.getElementById("edit-toppings").value,
+                note: document.getElementById("edit-note").value.trim()
+            };
 
-            item.size = document.getElementById('edit-size').value;
-            item.sugar = document.getElementById('edit-sugar').value;
-            item.ice = document.getElementById('edit-ice').value;
-            item.toppings = document.getElementById('edit-toppings').value
-                .split(',')
-                .map(s => s.trim())
-                .filter(Boolean);
-            item.note = document.getElementById('edit-note').value.trim();
-
-            // Khi nối backend Flask, gửi cập nhật tùy chỉnh món tại đây:
-            // fetch('/api/bartender/order-items/customize', {
-            //     method: 'POST',
-            //     headers: { 'Content-Type': 'application/json' },
-            //     body: JSON.stringify({ order_id: orderId, item })
-            // });
-
-            customizeModalInstance.hide();
-            renderBoard();
+            const res = await fetch(`/bartender/api/orders/${orderId}/items/${itemId}/customize`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (data.success && data.item) {
+                const order = orders.find(o => Number(o.id) === Number(orderId));
+                if (order) {
+                    order.items = order.items.map(i => Number(i.id) === Number(itemId) ? data.item : i);
+                }
+                customizeModalInstance.hide();
+                renderBoard();
+            }
         }
 
         function updateStats() {
-            document.getElementById('stat-all').textContent = orders.length;
-            document.getElementById('stat-pending').textContent = orders.filter(o => o.state === 'pending').length;
-            document.getElementById('stat-making').textContent = orders.filter(o => o.state === 'making').length;
-            document.getElementById('stat-done').textContent = orders.filter(o => o.state === 'done').length;
+            document.getElementById("stat-all").textContent = orders.length;
+            document.getElementById("stat-pending").textContent = orders.filter(o => o.state === "pending").length;
+            document.getElementById("stat-making").textContent = orders.filter(o => o.state === "making").length;
+            document.getElementById("stat-done").textContent = orders.filter(o => o.state === "done").length;
         }
 
         function escapeHtml(text) {
-            const div = document.createElement('div');
-            div.textContent = text ?? '';
+            const div = document.createElement("div");
+            div.textContent = text ?? "";
             return div.innerHTML;
         }
     </script>
