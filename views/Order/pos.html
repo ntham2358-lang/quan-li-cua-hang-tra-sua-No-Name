@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>POS Tiếp Nhận Đơn | No Name Milk Tea</title>
+  <style>
+    :root {
+      --bg: #f6f3ee;
+      --card: #ffffff;
+      --primary: #2e6f40;
+      --primary-dark: #225430;
+      --accent: #b5651d;
+      --text: #241c15;
+      --muted: #6f655c;
+      --border: #e5ddd3;
+      --danger: #c0392b;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); }
+    header {
+      background: #fff; border-bottom: 1px solid var(--border);
+      padding: 12px 24px; display: flex; justify-content: space-between; align-items: center;
+      position: sticky; top: 0; z-index: 20;
+    }
+    .brand { font-size: 20px; font-weight: 800; color: var(--primary); }
+    .brand span { color: var(--accent); font-weight: 600; font-size: 14px; margin-left: 8px; }
+    .nav-tabs { display: flex; gap: 10px; }
+    .nav-tab {
+      padding: 8px 16px; border-radius: 10px; border: 1px solid var(--border);
+      background: #fff; font-weight: 600; cursor: pointer; font-size: 14px;
+    }
+    .nav-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .user-box { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+    .btn-logout {
+      padding: 7px 14px; border-radius: 8px; border: 1px solid var(--border);
+      background: #fff; color: var(--text); text-decoration: none; font-weight: 600;
+    }
+
+    /* Layout POS */
+    .pos-layout {
+      display: grid; grid-template-columns: 1fr 400px; gap: 20px;
+      padding: 20px 24px; max-width: 1440px; margin: 0 auto;
+    }
+    @media (max-width: 980px) { .pos-layout { grid-template-columns: 1fr; } }
+
+    .panel { background: var(--card); border-radius: 16px; border: 1px solid var(--border); padding: 18px; }
+    .search-bar { display: flex; gap: 10px; margin-bottom: 14px; }
+    .search-bar input {
+      flex: 1; padding: 11px 14px; border-radius: 10px; border: 1px solid var(--border); font-size: 15px;
+    }
+    .cat-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .cat-pill {
+      padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border);
+      background: #faf7f2; cursor: pointer; font-weight: 600; font-size: 13px;
+    }
+    .cat-pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    .product-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 14px;
+    }
+    .product-card {
+      border: 1px solid var(--border); border-radius: 14px; padding: 14px;
+      background: #fff; cursor: pointer; transition: 0.15s; display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .product-card:hover:not(.disabled) { border-color: var(--primary); transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,0.06); }
+    .product-card.disabled { opacity: 0.5; cursor: not-allowed; background: #f3f1ed; }
+    .p-cat { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .p-name { font-weight: 700; font-size: 15px; margin: 6px 0; }
+    .p-price { font-weight: 800; color: var(--primary); font-size: 15px; }
+    .badge-out { display: inline-block; background: #fdecea; color: var(--danger); font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; margin-top: 6px; }
+
+    /* Giỏ hàng bên phải */
+    .cart-panel { position: sticky; top: 76px; height: calc(100vh - 100px); display: flex; flex-direction: column; }
+    .cart-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    .cart-header h3 { margin: 0; font-size: 18px; }
+    .btn-clear { background: none; border: none; color: var(--danger); font-weight: 600; cursor: pointer; }
+    .cart-items { flex: 1; overflow-y: auto; padding: 10px 0; }
+    .cart-empty { text-align: center; color: var(--muted); padding: 40px 10px; font-size: 14px; }
+    .cart-item { border-bottom: 1px dashed var(--border); padding: 10px 0; }
+    .ci-top { display: flex; justify-content: space-between; font-weight: 700; font-size: 14px; }
+    .ci-meta { font-size: 12px; color: var(--muted); margin: 4px 0; line-height: 1.4; }
+    .ci-note { font-size: 12px; color: var(--accent); font-style: italic; }
+    .ci-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+    .qty-box { display: flex; align-items: center; gap: 8px; }
+    .qty-btn {
+      width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--border);
+      background: #faf7f2; font-weight: 700; cursor: pointer;
+    }
+    .cart-footer { border-top: 1px solid var(--border); padding-top: 12px; }
+    .order-note-input {
+      width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border);
+      margin-bottom: 10px; font-size: 13px;
+    }
+    .total-row { display: flex; justify-content: space-between; font-size: 18px; font-weight: 800; margin-bottom: 12px; }
+    .btn-submit {
+      width: 100%; padding: 14px; border: none; border-radius: 12px;
+      background: var(--primary); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer;
+    }
+    .btn-submit:hover { background: var(--primary-dark); }
+    .btn-submit:disabled { background: #a8b5ab; cursor: not-allowed; }
+
+    /* Modal tùy chỉnh ly */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+      display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 18px; width: 100%; max-width: 520px;
+      max-height: 90vh; overflow-y: auto; padding: 22px; box-shadow: 0 16px 40px rgba(0,0,0,0.2);
+    }
+    .modal h3 { margin: 0 0 4px; font-size: 20px; }
+    .opt-group { margin-top: 14px; }
+    .opt-label { font-weight: 700; font-size: 13px; margin-bottom: 8px; display: block; color: var(--muted); }
+    .opt-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .opt-pill {
+      padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border);
+      background: #faf7f2; cursor: pointer; font-size: 13px; font-weight: 600;
+    }
+    .opt-pill.selected { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .quick-notes { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+    .q-note {
+      font-size: 12px; padding: 4px 10px; border-radius: 999px;
+      border: 1px solid var(--border); background: #fff; cursor: pointer;
+    }
+    .modal-footer { display: flex; gap: 10px; margin-top: 18px; }
+    .btn-cancel-modal { flex: 1; padding: 12px; border-radius: 10px; border: 1px solid var(--border); background: #fff; font-weight: 700; cursor: pointer; }
+    .btn-add-cart { flex: 2; padding: 12px; border-radius: 10px; border: none; background: var(--primary); color: #fff; font-weight: 700; font-size: 15px; cursor: pointer; }
+
+    /* Tab theo dõi đơn hàng */
+    .orders-wrap { max-width: 1200px; margin: 20px auto; padding: 0 24px; }
+    .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .filter-link {
+      padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border);
+      background: #fff; text-decoration: none; color: var(--text); font-weight: 600; font-size: 13px;
+    }
+    .filter-link.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .order-card { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 12px; }
+    .oc-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 10px; }
+    .status-badge { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .st-pending { background: #fef5e7; color: #b9770e; }
+    .st-paid { background: #eafaf1; color: #1e8449; }
+    .st-prep { background: #ebf5fb; color: #2874a6; }
+    .st-done { background: #e8f8f5; color: #117a65; }
+    .st-cancel { background: #fdedec; color: #c0392b; }
+    .alert { padding: 12px 18px; border-radius: 10px; margin: 14px 24px 0; font-weight: 600; }
+    .alert-success { background: #eafaf1; color: #1e8449; border: 1px solid #a9dfbf; }
+    .alert-error { background: #fdedec; color: #c0392b; border: 1px solid #f5b7b1; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">No Name Milk Tea <span>POS · Tiếp nhận đơn</span></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" id="tabBtnPos" onclick="switchMainTab('pos')">Tạo đơn mới</button>
+    <button class="nav-tab" id="tabBtnOrders" onclick="switchMainTab('orders')">Đơn hôm nay ({{ orders|length }})</button>
+  </div>
+  <div class="user-box">
+    <span>NV: <strong>{{ account.full_name }}</strong> ({{ account.role_name }})</span>
+    <a href="{% url 'logout' %}" class="btn-logout">Đăng xuất</a>
+  </div>
+</header>
+
+{% if messages %}
+  {% for message in messages %}
+    <div class="alert {% if message.tags == 'error' %}alert-error{% else %}alert-success{% endif %}">
+      {{ message }}
+    </div>
+  {% endfor %}
+{% endif %}
+
+<div id="toastMsg" class="alert alert-success" style="display:none;"></div>
+
+<!-- MÀN HÌNH 1: TẠO ORDER TẠI QUẦY -->
+<div id="sectionPos" class="pos-layout">
+  <div class="panel">
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="Tìm nhanh tên trà sữa, trà trái cây, cà phê..." oninput="renderProducts()" />
+    </div>
+    <div class="cat-pills" id="categoryPills">
+      <button class="cat-pill active" data-cat="all" onclick="selectCategory('all', this)">Tất cả món</button>
+      {% for cat in categories %}
+        <button class="cat-pill" data-cat="{{ cat.category_id }}" onclick="selectCategory('{{ cat.category_id }}', this)">{{ cat.category_name }}</button>
+      {% endfor %}
+    </div>
+    <div class="product-grid" id="productGrid"></div>
+  </div>
+
+  <div class="panel cart-panel">
+    <div class="cart-header">
+      <h3>Giỏ hàng hiện tại (<span id="cartCount">0</span>)</h3>
+      <button class="btn-clear" onclick="clearCart()">Xóa hết</button>
+    </div>
+    <div class="cart-items" id="cartItems">
+      <div class="cart-empty">Chạm vào món bên trái để thêm vào đơn hàng</div>
+    </div>
+    <div class="cart-footer">
+      <input type="text" id="orderNote" class="order-note-input" placeholder="Ghi chú chung cho cả đơn (VD: Mang đi, Bàn 3)..." />
+      <div class="total-row">
+        <span>Tạm tính:</span>
+        <span id="cartTotal" style="color: var(--primary);">0 ₫</span>
+      </div>
+      <button class="btn-submit" id="btnSubmitOrder" onclick="submitOrder()" disabled>Gửi đơn sang Thu ngân</button>
+    </div>
+  </div>
+</div>
+
+<!-- MÀN HÌNH 2: DANH SÁCH & TRẠNG THÁI ĐƠN HÀNG -->
+<div id="sectionOrders" class="orders-wrap" style="display:none;">
+  <div class="filter-bar">
+    <a href="?status=all#orders" class="filter-link {% if status_filter == 'all' %}active{% endif %}">Tất cả</a>
+    <a href="?status=Chờ thanh toán#orders" class="filter-link {% if status_filter == 'Chờ thanh toán' %}active{% endif %}">Chờ thanh toán</a>
+    <a href="?status=Đã thanh toán#orders" class="filter-link {% if status_filter == 'Đã thanh toán' %}active{% endif %}">Đã thanh toán</a>
+    <a href="?status=Đang pha chế#orders" class="filter-link {% if status_filter == 'Đang pha chế' %}active{% endif %}">Đang pha chế</a>
+    <a href="?status=Đã xong#orders" class="filter-link {% if status_filter == 'Đã xong' %}active{% endif %}">Đã xong</a>
+    <a href="?status=Đã hủy#orders" class="filter-link {% if status_filter == 'Đã hủy' %}active{% endif %}">Đã hủy</a>
+  </div>
+
+  {% for order in orders %}
+    <div class="order-card">
+      <div class="oc-head">
+        <div>
+          <strong style="font-size:16px;">Đơn {{ order.code }}</strong>
+          <span style="color:var(--muted); font-size:13px; margin-left:8px;">{{ order.created_at|date:"H:i d/m/Y" }} · Tạo bởi: {{ order.staff_name }}</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span class="status-badge
+            {% if order.order_status == 'Chờ thanh toán' %}st-pending
+            {% elif order.order_status == 'Đã thanh toán' %}st-paid
+            {% elif order.order_status == 'Đang pha chế' %}st-prep
+            {% elif order.order_status == 'Đã xong' %}st-done
+            {% else %}st-cancel{% endif %}">
+            {{ order.order_status }}
+          </span>
+          <strong style="color:var(--primary); font-size:16px;">{{ order.total_formatted }}</strong>
+        </div>
+      </div>
+
+      <ul style="margin:0 0 10px; padding-left:20px; font-size:14px;">
+        {% for item in order.items %}
+          <li style="margin-bottom:4px;">
+            <strong>{{ item.quantity }}x {{ item.product_name }}</strong> (Size {{ item.size_name }} · Đường {{ item.sugar_level }} · Đá {{ item.ice_level }})
+            {% if item.toppings %}
+              — Topping: {% for t in item.toppings %}{{ t.name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+            {% endif %}
+            {% if item.item_note %}<em style="color:var(--accent);">[{{ item.item_note }}]</em>{% endif %}
+            — <strong>{{ item.line_total_formatted }}</strong>
+          </li>
+        {% endfor %}
+      </ul>
+
+      {% if order.note %}
+        <div style="font-size:13px; color:var(--muted); margin-bottom:8px;">Ghi chú đơn: {{ order.note }}</div>
+      {% endif %}
+
+      {% if order.can_cancel %}
+        <form method="post" action="{% url 'order-cancel' order.order_id %}" style="display:flex; gap:8px; margin-top:8px;" onsubmit="return confirm('Xác nhận hủy đơn {{ order.code }}?');">
+          {% csrf_token %}
+          <input type="text" name="reason" placeholder="Lý do hủy đơn (nếu có)..." style="padding:7px 10px; border:1px solid var(--border); border-radius:8px; font-size:13px; flex:1; max-width:320px;" />
+          <button type="submit" style="padding:7px 14px; border:none; border-radius:8px; background:var(--danger); color:#fff; font-weight:600; cursor:pointer; font-size:13px;">Hủy đơn chưa thanh toán</button>
+        </form>
+      {% endif %}
+    </div>
+  {% empty %}
+    <div class="panel" style="text-align:center; color:var(--muted);">Chưa có đơn hàng nào trong mục này hôm nay.</div>
+  {% endfor %}
+</div>
+
+<!-- MODAL TÙY CHỈNH MÓN (SIZE, ĐƯỜNG, ĐÁ, TOPPING, GHI CHÚ) -->
+<div class="modal-backdrop" id="customModal">
+  <div class="modal">
+    <h3 id="mProductName">Tên món</h3>
+    <div style="color:var(--primary); font-weight:700;" id="mBasePrice">0 ₫</div>
+
+    <div class="opt-group">
+      <span class="opt-label">1. Chọn Size</span>
+      <div class="opt-pills" id="mSizes"></div>
+    </div>
+
+    <div class="opt-group">
+      <span class="opt-label">2. Mức Đường</span>
+      <div class="opt-pills" id="mSugar">
+        <button type="button" class="opt-pill" onclick="pickSingle('sugar', '0%', this)">0%</button>
+        <button type="button" class="opt-pill" onclick="pickSingle('sugar', '30%', this)">30%</button>
+        <button type="button" class="opt-pill" onclick="pickSingle('sugar', '50%', this)">50%</button>
+        <button type="button" class="opt-pill" onclick="pickSingle('sugar', '70%', this)">70%</button>
+        <button type="button" class="opt-pill selected" onclick="pickSingle('sugar', '100%', this)">100%</button>
+      </div>
+    </div>
+
+    <div class="opt-group">
+      <span class="opt-label">3. Mức Đá</span>
+      <div class="opt-pills" id="mIce">
+        <button type="button" class="opt-pill" onclick="pickSingle('ice', '0%', this)">0% (Không đá)</button>
+        <button type="button" class="opt-pill" onclick="pickSingle('ice', '30%', this)">30%</button>
+        <button type="button" class="opt-pill" onclick="pickSingle('ice', '50%', this)">50%</button>
+        <button type="button" class="opt-pill" onclick="pickSingle('ice', '70%', this)">70%</button>
+        <button type="button" class="opt-pill selected" onclick="pickSingle('ice', '100%', this)">100%</button>
+      </div>
+    </div>
+
+    <div class="opt-group">
+      <span class="opt-label">4. Thêm Topping (chọn nhiều)</span>
+      <div class="opt-pills" id="mToppings"></div>
+    </div>
+
+    <div class="opt-group">
+      <span class="opt-label">5. Số lượng & Ghi chú riêng cho ly</span>
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:10px;">
+        <button type="button" class="qty-btn" onclick="changeModalQty(-1)">-</button>
+        <strong id="mQty" style="font-size:16px;">1</strong>
+        <button type="button" class="qty-btn" onclick="changeModalQty(1)">+</button>
+      </div>
+      <div class="quick-notes">
+        <button type="button" class="q-note" onclick="appendNote('Ít ngọt')">+ Ít ngọt</button>
+        <button type="button" class="q-note" onclick="appendNote('Đá riêng')">+ Đá riêng</button>
+        <button type="button" class="q-note" onclick="appendNote('Mang đi')">+ Mang đi</button>
+        <button type="button" class="q-note" onclick="appendNote('Không ống hút')">+ Không ống hút</button>
+      </div>
+      <input type="text" id="mItemNote" class="order-note-input" placeholder="Ghi chú riêng cho ly này..." />
+    </div>
+
+    <div class="modal-footer">
+      <button type="button" class="btn-cancel-modal" onclick="closeModal()">Hủy</button>
+      <button type="button" class="btn-add-cart" id="btnAddToCart" onclick="confirmAddItem()">Thêm vào giỏ · 0 ₫</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const PRODUCTS = {{ products_json|safe }};
+  const SIZES = {{ sizes_json|safe }};
+  const TOPPINGS = {{ toppings_json|safe }};
+  const CREATE_URL = "{% url 'order-create' %}";
+  const CSRF_TOKEN = "{{ csrf_token }}";
+
+  let currentCat = 'all';
+  let cart = [];
+  let activeDraft = null;
+
+  function formatVND(num) {
+    return Math.round(num || 0).toLocaleString('vi-VN') + ' ₫';
+  }
+
+  function switchMainTab(tab) {
+    document.getElementById('sectionPos').style.display = tab === 'pos' ? 'grid' : 'none';
+    document.getElementById('sectionOrders').style.display = tab === 'orders' ? 'block' : 'none';
+    document.getElementById('tabBtnPos').classList.toggle('active', tab === 'pos');
+    document.getElementById('tabBtnOrders').classList.toggle('active', tab === 'orders');
+  }
+
+  if (window.location.hash === '#orders' || window.location.search.includes('status=')) {
+    switchMainTab('orders');
+  }
+
+  function selectCategory(catId, el) {
+    currentCat = catId;
+    document.querySelectorAll('.cat-pill').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+    renderProducts();
+  }
+
+  function renderProducts() {
+    const kw = document.getElementById('searchInput').value.trim().toLowerCase();
+    const grid = document.getElementById('productGrid');
+    const filtered = PRODUCTS.filter(p => {
+      const matchCat = currentCat === 'all' || String(p.category_id) === String(currentCat);
+      const matchKw = !kw || p.product_name.toLowerCase().includes(kw);
+      return matchCat && matchKw;
+    });
+
+    grid.innerHTML = filtered.map(p => `
+      <div class="product-card ${p.is_available ? '' : 'disabled'}" onclick="${p.is_available ? `openCustomize(${p.product_id})` : ''}">
+        <div>
+          <div class="p-cat">${p.category_name}</div>
+          <div class="p-name">${p.product_name}</div>
+        </div>
+        <div>
+          <div class="p-price">${formatVND(p.base_price)}</div>
+          ${p.is_available ? '' : '<span class="badge-out">Tạm hết hàng</span>'}
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function openCustomize(productId) {
+    const prod = PRODUCTS.find(p => p.product_id === productId);
+    if (!prod || !SIZES.length) return;
+
+    activeDraft = {
+      product: prod,
+      size: SIZES[0],
+      sugar: '100%',
+      ice: '100%',
+      toppingIds: [],
+      quantity: 1,
+    };
+
+    document.getElementById('mProductName').innerText = prod.product_name;
+    document.getElementById('mBasePrice').innerText = 'Giá gốc: ' + formatVND(prod.base_price);
+    document.getElementById('mQty').innerText = '1';
+    document.getElementById('mItemNote').value = '';
+
+    document.getElementById('mSizes').innerHTML = SIZES.map((s, idx) => `
+      <button type="button" class="opt-pill ${idx === 0 ? 'selected' : ''}" onclick="pickSize(${s.size_id}, this)">
+        Size ${s.size_name} (+${formatVND(s.extra_price)})
+      </button>
+    `).join('');
+
+    document.querySelectorAll('#mSugar .opt-pill').forEach(b => b.classList.toggle('selected', b.innerText === '100%'));
+    document.querySelectorAll('#mIce .opt-pill').forEach(b => b.classList.toggle('selected', b.innerText === '100%'));
+
+    document.getElementById('mToppings').innerHTML = TOPPINGS.length
+      ? TOPPINGS.map(t => `
+          <button type="button" class="opt-pill" onclick="toggleTopping(${t.topping_id}, this)">
+            ${t.topping_name} (+${formatVND(t.price)})
+          </button>
+        `).join('')
+      : '<span style="color:var(--muted); font-size:13px;">Không có topping khả dụng</span>';
+
+    updateModalPrice();
+    document.getElementById('customModal').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('customModal').classList.remove('open');
+  }
+
+  function pickSize(sizeId, el) {
+    activeDraft.size = SIZES.find(s => s.size_id === sizeId);
+    document.querySelectorAll('#mSizes .opt-pill').forEach(b => b.classList.remove('selected'));
+    el.classList.add('selected');
+    updateModalPrice();
+  }
+
+  function pickSingle(field, val, el) {
+    activeDraft[field] = val;
+    el.parentElement.querySelectorAll('.opt-pill').forEach(b => b.classList.remove('selected'));
+    el.classList.add('selected');
+  }
+
+  function toggleTopping(toppingId, el) {
+    const idx = activeDraft.toppingIds.indexOf(toppingId);
+    if (idx >= 0) {
+      activeDraft.toppingIds.splice(idx, 1);
+      el.classList.remove('selected');
+    } else {
+      activeDraft.toppingIds.push(toppingId);
+      el.classList.add('selected');
+    }
+    updateModalPrice();
+  }
+
+  function changeModalQty(delta) {
+    activeDraft.quantity = Math.max(1, activeDraft.quantity + delta);
+    document.getElementById('mQty').innerText = activeDraft.quantity;
+    updateModalPrice();
+  }
+
+  function appendNote(text) {
+    const inp = document.getElementById('mItemNote');
+    inp.value = inp.value ? inp.value + ', ' + text : text;
+  }
+
+  function calcDraftTotal() {
+    const toppingSum = activeDraft.toppingIds.reduce((sum, tid) => {
+      const t = TOPPINGS.find(x => x.topping_id === tid);
+      return sum + (t ? t.price : 0);
+    }, 0);
+    return (activeDraft.product.base_price + activeDraft.size.extra_price + toppingSum) * activeDraft.quantity;
+  }
+
+  function updateModalPrice() {
+    document.getElementById('btnAddToCart').innerText = 'Thêm vào giỏ · ' + formatVND(calcDraftTotal());
+  }
+
+  function confirmAddItem() {
+    const selectedToppings = activeDraft.toppingIds.map(tid => TOPPINGS.find(t => t.topping_id === tid)).filter(Boolean);
+    const unitPrice = activeDraft.product.base_price + activeDraft.size.extra_price + selectedToppings.reduce((s, t) => s + t.price, 0);
+
+    cart.push({
+      product_id: activeDraft.product.product_id,
+      product_name: activeDraft.product.product_name,
+      size_id: activeDraft.size.size_id,
+      size_name: activeDraft.size.size_name,
+      sugar_level: activeDraft.sugar,
+      ice_level: activeDraft.ice,
+      topping_ids: [...activeDraft.toppingIds],
+      topping_names: selectedToppings.map(t => t.topping_name),
+      quantity: activeDraft.quantity,
+      item_note: document.getElementById('mItemNote').value.trim(),
+      unit_price: unitPrice,
+    });
+    closeModal();
+    renderCart();
+  }
+
+  function changeCartQty(index, delta) {
+    cart[index].quantity += delta;
+    if (cart[index].quantity <= 0) cart.splice(index, 1);
+    renderCart();
+  }
+
+  function clearCart() {
+    if (cart.length && confirm('Xóa toàn bộ món đang chọn trong giỏ?')) {
+      cart = [];
+      renderCart();
+    }
+  }
+
+  function renderCart() {
+    const container = document.getElementById('cartItems');
+    const totalEl = document.getElementById('cartTotal');
+    const countEl = document.getElementById('cartCount');
+    const btn = document.getElementById('btnSubmitOrder');
+
+    const totalCups = cart.reduce((s, item) => s + item.quantity, 0);
+    const totalMoney = cart.reduce((s, item) => s + item.unit_price * item.quantity, 0);
+
+    countEl.innerText = totalCups;
+    totalEl.innerText = formatVND(totalMoney);
+    btn.disabled = cart.length === 0;
+
+    if (!cart.length) {
+      container.innerHTML = '<div class="cart-empty">Chạm vào món bên trái để thêm vào đơn hàng</div>';
+      return;
+    }
+
+    container.innerHTML = cart.map((item, idx) => `
+      <div class="cart-item">
+        <div class="ci-top">
+          <span>${item.product_name} (Size ${item.size_name})</span>
+          <span>${formatVND(item.unit_price * item.quantity)}</span>
+        </div>
+        <div class="ci-meta">
+          Đường ${item.sugar_level} · Đá ${item.ice_level}
+          ${item.topping_names.length ? '<br/>+ ' + item.topping_names.join(', ') : ''}
+        </div>
+        ${item.item_note ? `<div class="ci-note">Ghi chú: ${item.item_note}</div>` : ''}
+        <div class="ci-actions">
+          <div class="qty-box">
+            <button class="qty-btn" onclick="changeCartQty(${idx}, -1)">-</button>
+            <strong>${item.quantity}</strong>
+            <button class="qty-btn" onclick="changeCartQty(${idx}, 1)">+</button>
+          </div>
+          <button class="btn-clear" style="font-size:12px;" onclick="changeCartQty(${idx}, -999)">Xóa</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  async function submitOrder() {
+    const btn = document.getElementById('btnSubmitOrder');
+    btn.disabled = true;
+    btn.innerText = 'Đang gửi đơn...';
+
+    try {
+      const res = await fetch(CREATE_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': CSRF_TOKEN,
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+        body: JSON.stringify({
+          items: cart,
+          order_note: document.getElementById('orderNote').value.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        alert(data.error || 'Có lỗi xảy ra khi tạo đơn.');
+        btn.disabled = false;
+        btn.innerText = 'Gửi đơn sang Thu ngân';
+        return;
+      }
+
+      cart = [];
+      document.getElementById('orderNote').value = '';
+      renderCart();
+      const toast = document.getElementById('toastMsg');
+      toast.innerText = data.message;
+      toast.style.display = 'block';
+      setTimeout(() => window.location.reload(), 1200);
+    } catch (e) {
+      alert('Lỗi mạng khi gửi đơn hàng.');
+      btn.disabled = false;
+      btn.innerText = 'Gửi đơn sang Thu ngân';
+    }
+  }
+
+  renderProducts();
+</script>
+</body>
+</html>
