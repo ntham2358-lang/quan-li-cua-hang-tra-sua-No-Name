@@ -2,6 +2,7 @@ from django.urls import include, path
 
 from controllers.Cashier.urls import urlpatterns as cashier_urlpatterns
 from controllers.Manager.urls import urlpatterns as manager_urlpatterns
+from controllers.Order.urls import urlpatterns as order_urlpatterns
 from controllers.Owner.urls import urlpatterns as owner_urlpatterns
 from .createAccount.create_account_controller import account_create_view
 from .login.login_controller import (
@@ -16,6 +17,7 @@ urlpatterns = [
     path('owner/', include(owner_urlpatterns)),
     path('manager/', include(manager_urlpatterns)),
     path('cashier/', include(cashier_urlpatterns)),
+    path('order/', include(order_urlpatterns)),
     path('login/', login_view, name='login'),
     path('logout/', logout_view, name='logout'),
     path(
