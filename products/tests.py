@@ -196,12 +196,123 @@ class LoginPageTests(SimpleTestCase):
             fetch_redirect_response=False,
         )
 
+    @patch('controllers.login.login.auth_decorators.get_current_account')
+    def test_barista_workspace_redirects_to_kds(self, get_current_account_mock):
+        from django.conf import settings
+
+        get_current_account_mock.return_value = {
+            'user_id': 1,
+            'staff_id': 2,
+            'role_id': 4,
+            'role_name': 'Barista',
+            'full_name': 'Barista Staff',
+        }
+        session = self.client.session
+        session['user_id'] = 1
+        session['role_id'] = 4
+        session.save()
+        self.client.cookies[settings.SESSION_COOKIE_NAME] = session.session_key
+
+        response = self.client.get('/workspaces/barista-kds/')
+
+        self.assertRedirects(
+            response,
+            '/barista/',
+            fetch_redirect_response=False,
+        )
+
 
 class ManagerStockVoucherTemplateTests(SimpleTestCase):
     def test_stock_voucher_detail_template_compiles(self):
         from django.template.loader import get_template
 
         get_template('Manager/stock_voucher_detail.html')
+
+
+@override_settings(
+    ALLOWED_HOSTS=['testserver'],
+    SESSION_ENGINE='django.contrib.sessions.backends.signed_cookies',
+)
+class BaristaKDSViewsTests(SimpleTestCase):
+    def set_barista_session(self, role_id=4):
+        from django.conf import settings
+
+        session = self.client.session
+        session['user_id'] = 1
+        session['role_id'] = role_id
+        session.save()
+        self.client.cookies[settings.SESSION_COOKIE_NAME] = session.session_key
+
+    @patch('controllers.login.login.auth_decorators.get_current_account')
+    @patch('controllers.Barista.barista_controller.get_kds_orders')
+    def test_barista_can_open_kds(
+        self,
+        get_kds_orders_mock,
+        get_current_account_mock,
+    ):
+        get_current_account_mock.return_value = {
+            'user_id': 1,
+            'staff_id': 2,
+            'role_id': 4,
+            'role_name': 'Barista',
+            'full_name': 'Barista Staff',
+        }
+        get_kds_orders_mock.return_value = []
+        self.set_barista_session()
+
+        response = self.client.get('/barista/')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'KDS · PHA CHẾ')
+        get_kds_orders_mock.assert_called_once_with('all')
+
+    @patch('controllers.login.login.auth_decorators.get_current_account')
+    def test_non_barista_cannot_open_kds(self, get_current_account_mock):
+        get_current_account_mock.return_value = {
+            'user_id': 1,
+            'staff_id': 2,
+            'role_id': 3,
+            'role_name': 'Order',
+            'full_name': 'Order Staff',
+        }
+        self.set_barista_session(role_id=3)
+
+        response = self.client.get('/barista/')
+
+        self.assertEqual(response.status_code, 403)
+
+    @patch('controllers.login.login.auth_decorators.get_current_account')
+    @patch('controllers.Barista.barista_controller.update_kds_order_status')
+    def test_barista_can_start_an_order(
+        self,
+        update_status_mock,
+        get_current_account_mock,
+    ):
+        get_current_account_mock.return_value = {
+            'user_id': 1,
+            'staff_id': 2,
+            'role_id': 4,
+            'role_name': 'Barista',
+            'full_name': 'Barista Staff',
+        }
+        update_status_mock.return_value = True
+        self.set_barista_session()
+
+        response = self.client.post(
+            '/barista/orders/42/status/',
+            {'state': 'making'},
+        )
+
+        self.assertRedirects(
+            response,
+            '/barista/',
+            fetch_redirect_response=False,
+        )
+        update_status_mock.assert_called_once_with(
+            42,
+            'Đã thanh toán',
+            'Đang pha chế',
+        )
 
 
 class OwnerRevenueFilterTests(SimpleTestCase):

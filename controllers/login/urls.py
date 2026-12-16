@@ -18,6 +18,7 @@ urlpatterns = [
     path('manager/', include(manager_urlpatterns)),
     path('cashier/', include(cashier_urlpatterns)),
     path('order/', include(order_urlpatterns)),
+    path('barista/', include('controllers.Barista.urls')),
     path('login/', login_view, name='login'),
     path('logout/', logout_view, name='logout'),
     path(

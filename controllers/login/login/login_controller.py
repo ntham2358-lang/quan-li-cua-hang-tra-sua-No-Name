@@ -64,6 +64,8 @@ def workspace_view(request, role_slug):
         return redirect('cashier-pos')
     if account['role_name'] == 'Order':
         return redirect('order-pos')
+    if account['role_name'] == 'Barista':
+        return redirect('barista-kds')
 
     permissions = [
         label
