@@ -597,5 +597,158 @@
 
   renderProducts();
 </script>
+<style>
+  #ready-toast-stack {
+    position: fixed;
+    top: 76px;
+    right: 20px;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 390px;
+    width: calc(100vw - 40px);
+  }
+  .ready-toast-card {
+    background: #ffffff;
+    border-left: 6px solid #16a34a;
+    border-radius: 12px;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
+    padding: 14px 16px;
+    animation: slideInReady 0.25s ease-out;
+  }
+  .ready-toast-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .ready-toast-title {
+    font-weight: 700;
+    font-size: 15px;
+    color: #15803d;
+  }
+  .ready-toast-items {
+    font-size: 13px;
+    color: #334155;
+    line-height: 1.4;
+    margin-bottom: 10px;
+  }
+  .ready-toast-btn {
+    background: #16a34a;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .ready-toast-btn:hover {
+    background: #15803d;
+  }
+  @keyframes slideInReady {
+    from { opacity: 0; transform: translateX(24px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+</style>
+
+<div id="ready-toast-stack" aria-live="polite"></div>
+
+<script>
+(function () {
+  const STORAGE_KEY = 'no_name_pos_acknowledged_ready_orders';
+  const stackEl = document.getElementById('ready-toast-stack');
+  const shownIds = new Set();
+
+  function getAcknowledged() {
+    try {
+      return new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'));
+    } catch (e) {
+      return new Set();
+    }
+  }
+
+  function saveAcknowledged(setObj) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(setObj).slice(-100)));
+    } catch (e) {}
+  }
+
+  function playPingSound() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.14);
+      gain.gain.setValueAtTime(0.18, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.45);
+    } catch (e) {}
+  }
+
+  function renderReadyToast(order) {
+    if (shownIds.has(order.order_id)) return;
+    shownIds.add(order.order_id);
+
+    const card = document.createElement('div');
+    card.className = 'ready-toast-card';
+    card.dataset.orderId = order.order_id;
+    card.innerHTML = `
+      <div class="ready-toast-head">
+        <span class="ready-toast-title">🔔 Đơn ${order.order_code} đã pha xong!</span>
+        <span style="font-size:12px;color:#64748b;">${order.created_time || ''}</span>
+      </div>
+      <div class="ready-toast-items">
+        ${order.summary || 'Đồ uống đã sẵn sàng tại quầy pha chế.'}
+        ${order.order_note ? `<div style="margin-top:4px;color:#b45309;">Ghi chú: ${order.order_note}</div>` : ''}
+      </div>
+      <div style="display:flex;justify-content:flex-end;">
+        <button type="button" class="ready-toast-btn">✓ Đã lấy nước</button>
+      </div>
+    `;
+
+    card.querySelector('.ready-toast-btn').addEventListener('click', function () {
+      const ack = getAcknowledged();
+      ack.add(order.order_id);
+      saveAcknowledged(ack);
+      card.remove();
+    });
+
+    stackEl.prepend(card);
+    playPingSound();
+  }
+
+  async function pollReadyOrders() {
+    try {
+      const res = await fetch('/order/api/ready-orders/', {
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        cache: 'no-store',
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!data.ok || !Array.isArray(data.ready_orders)) return;
+
+      const ack = getAcknowledged();
+      data.ready_orders.forEach((order) => {
+        if (!ack.has(order.order_id)) {
+          renderReadyToast(order);
+        }
+      });
+    } catch (e) {}
+  }
+
+  pollReadyOrders();
+  setInterval(pollReadyOrders, 3000);
+})();
+</script>
 </body>
 </html>

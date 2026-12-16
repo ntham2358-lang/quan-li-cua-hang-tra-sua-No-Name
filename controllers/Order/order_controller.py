@@ -98,3 +98,13 @@ def order_cancel_view(request, order_id):
         messages.success(request, f'Đã hủy đơn hàng #{order_id:05d}.')
 
     return redirect('order-pos')
+@order_required
+def order_ready_notifications_api(request):
+    ready_orders = list_ready_orders_today()
+    return JsonResponse(
+        {
+            'ok': True,
+            'ready_orders': ready_orders,
+            'count': len(ready_orders),
+        }
+    )
