@@ -57,11 +57,13 @@ def workspace_view(request, role_slug):
     if ROLE_SLUGS.get(account['role_name']) != role_slug:
         return render(request, 'login/forbidden.html', status=403)
     if account['role_name'] == 'Owner':
-            return redirect('owner-dashboard')
+        return redirect('owner-dashboard')
     if account['role_name'] == 'Manager':
-            return redirect('manager-dashboard')
+        return redirect('manager-dashboard')
     if account['role_name'] == 'Cashier':
-            return redirect('cashier-pos')
+        return redirect('cashier-pos')
+    if account['role_name'] == 'Order':
+        return redirect('order-pos')
 
     permissions = [
         label

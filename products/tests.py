@@ -146,13 +146,62 @@ class RolePermissionTests(SimpleTestCase):
         )
 
 
-@override_settings(ALLOWED_HOSTS=['testserver'])
+@override_settings(
+    ALLOWED_HOSTS=['testserver'],
+    SESSION_ENGINE='django.contrib.sessions.backends.signed_cookies',
+)
 class LoginPageTests(SimpleTestCase):
     def test_login_form_is_served(self):
         response = self.client.get('/login/')
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Đăng nhập')
+
+    def test_logout_requires_post_and_redirects_to_login(self):
+        self.assertEqual(self.client.get('/logout/').status_code, 405)
+
+        response = self.client.post('/logout/')
+
+        self.assertRedirects(
+            response,
+            '/login/',
+            fetch_redirect_response=False,
+        )
+
+    @patch('controllers.login.login.auth_decorators.get_current_account')
+    def test_order_workspace_redirects_to_order_pos(
+        self,
+        get_current_account_mock,
+    ):
+        from django.conf import settings
+
+        get_current_account_mock.return_value = {
+            'user_id': 1,
+            'staff_id': 2,
+            'role_id': 3,
+            'role_name': 'Order',
+            'full_name': 'Order Staff',
+        }
+        session = self.client.session
+        session['user_id'] = 1
+        session['role_id'] = 3
+        session.save()
+        self.client.cookies[settings.SESSION_COOKIE_NAME] = session.session_key
+
+        response = self.client.get('/workspaces/order-pos/')
+
+        self.assertRedirects(
+            response,
+            '/order/',
+            fetch_redirect_response=False,
+        )
+
+
+class ManagerStockVoucherTemplateTests(SimpleTestCase):
+    def test_stock_voucher_detail_template_compiles(self):
+        from django.template.loader import get_template
+
+        get_template('Manager/stock_voucher_detail.html')
 
 
 class OwnerRevenueFilterTests(SimpleTestCase):
@@ -830,4 +879,3 @@ class CashierViewsTests(SimpleTestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response['Location'], '/cashier/orders/15/receipt/?paid=1')
         pay_mock.assert_called_once()
-

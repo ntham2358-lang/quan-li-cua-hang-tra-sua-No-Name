@@ -36,6 +36,7 @@
       padding: 7px 14px; border-radius: 8px; border: 1px solid var(--border);
       background: #fff; color: var(--text); text-decoration: none; font-weight: 600;
     }
+    .logout-form { margin: 0; }
 
     /* Layout POS */
     .pos-layout {
@@ -159,7 +160,10 @@
   </div>
   <div class="user-box">
     <span>NV: <strong>{{ account.full_name }}</strong> ({{ account.role_name }})</span>
-    <a href="{% url 'logout' %}" class="btn-logout">Đăng xuất</a>
+    <form method="post" action="{% url 'logout' %}" class="logout-form">
+      {% csrf_token %}
+      <button type="submit" class="btn-logout">Đăng xuất</button>
+    </form>
   </div>
 </header>
 
