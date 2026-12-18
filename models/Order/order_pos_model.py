@@ -315,57 +315,55 @@ def cancel_order_by_staff(*, order_id, reason, user_id, ip_address=None):
     except DatabaseError as exc:
         msg = str(exc).split('\n')[0]
         raise OrderValidationError(msg) from exc
-    
-    def list_ready_orders_today():
-        """Lấy danh sách đơn hàng hôm nay đang ở trạng thái 'Đã xong' để báo nhân viên Order lấy nước."""
-    try:
-        with connection.cursor() as cursor:
-            cursor.execute(
-                """
-                SELECT
-                    o.order_id,
-                    o.note AS order_note,
-                    to_char(o.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'HH24:MI') AS created_time
-                FROM orders o
-                WHERE o.order_status = 'Đã xong'
-                  AND (o.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
-                      = (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
-                ORDER BY o.order_id DESC
-                """
-            )
-            order_rows = cursor.fetchall()
-            if not order_rows:
-                return []
 
-            order_ids = [row[0] for row in order_rows]
-            cursor.execute(
-                """
-                SELECT
-                    od.order_id,
-                    od.quantity,
-                    od.product_name_snapshot,
-                    od.size_name_snapshot
-                FROM order_details od
-                WHERE od.order_id = ANY(%s)
-                ORDER BY od.order_detail_id ASC
-                """,
-                [order_ids],
-            )
-            items_by_order = {oid: [] for oid in order_ids}
-            for row in cursor.fetchall():
-                items_by_order[row[0]].append(
-                    f"{row[1]}x {row[2]} (Size {row[3]})"
-                )
 
-            return [
-                {
-                    'order_id': row[0],
-                    'order_code': f'#{row[0]:05d}',
-                    'order_note': row[1] or '',
-                    'created_time': row[2],
-                    'summary': ', '.join(items_by_order.get(row[0], [])),
-                }
-                for row in order_rows
-            ]
-    except DatabaseError:
-        return []
+def list_ready_orders_today():
+    """Return today's completed orders for the Order POS notification poll."""
+    with connection.cursor() as cursor:
+        cursor.execute(
+            """
+            SELECT
+                o.order_id,
+                o.note AS order_note,
+                to_char(o.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'HH24:MI') AS created_time
+            FROM orders o
+            WHERE o.order_status = 'Đã xong'
+              AND (o.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
+                  = (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
+            ORDER BY o.order_id DESC
+            """
+        )
+        order_rows = cursor.fetchall()
+        if not order_rows:
+            return []
+
+        order_ids = [row[0] for row in order_rows]
+        cursor.execute(
+            """
+            SELECT
+                od.order_id,
+                od.quantity,
+                od.product_name_snapshot,
+                od.size_name_snapshot
+            FROM order_details od
+            WHERE od.order_id = ANY(%s)
+            ORDER BY od.order_detail_id ASC
+            """,
+            [order_ids],
+        )
+        items_by_order = {order_id: [] for order_id in order_ids}
+        for row in cursor.fetchall():
+            items_by_order[row[0]].append(
+                f'{row[1]}x {row[2]} (Size {row[3]})'
+            )
+
+        return [
+            {
+                'order_id': row[0],
+                'order_code': f'#{row[0]:05d}',
+                'order_note': row[1] or '',
+                'created_time': row[2],
+                'summary': ', '.join(items_by_order.get(row[0], [])),
+            }
+            for row in order_rows
+        ]

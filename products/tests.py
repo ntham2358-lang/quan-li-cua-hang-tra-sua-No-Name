@@ -1,3 +1,4 @@
+import json
 from contextlib import nullcontext
 from datetime import date
 from types import SimpleNamespace
@@ -315,6 +316,27 @@ class BaristaKDSViewsTests(SimpleTestCase):
         )
 
 
+class BaristaKDSModelTests(SimpleTestCase):
+    def test_orders_are_sorted_newest_first_and_items_keep_stable_order(self):
+        from models.Bartender.kds_model import get_kds_orders
+
+        cursor = MagicMock()
+        cursor.fetchall.return_value = []
+        cursor_context = MagicMock()
+        cursor_context.__enter__.return_value = cursor
+
+        with patch('models.Bartender.kds_model.connection') as database:
+            database.cursor.return_value = cursor_context
+            self.assertEqual(get_kds_orders(), [])
+
+        query = cursor.execute.call_args.args[0]
+        self.assertIn(
+            'ORDER BY o.created_at DESC, o.order_id DESC, '
+            'od.order_detail_id ASC, odt.id ASC',
+            query,
+        )
+
+
 class OwnerRevenueFilterTests(SimpleTestCase):
     def test_rejects_reversed_date_range(self):
         form = RevenueFilterForm({
@@ -574,6 +596,78 @@ class OwnerAccountCreationPageTests(SimpleTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Tạo tài khoản')
         self.assertNotContains(response, '<option value="Owner">', html=False)
+
+
+class OrderReadyNotificationTests(SimpleTestCase):
+    def test_completed_orders_are_returned_for_order_pos_notification(self):
+        from models.Order.order_pos_model import list_ready_orders_today
+
+        cursor = MagicMock()
+        cursor.fetchall.side_effect = [
+            [(42, 'Ít đá', '16:00')],
+            [(42, 2, 'Trà sữa truyền thống', 'M')],
+        ]
+        cursor_context = MagicMock()
+        cursor_context.__enter__.return_value = cursor
+
+        with patch('models.Order.order_pos_model.connection') as database:
+            database.cursor.return_value = cursor_context
+            ready_orders = list_ready_orders_today()
+
+        self.assertEqual(
+            ready_orders,
+            [{
+                'order_id': 42,
+                'order_code': '#00042',
+                'order_note': 'Ít đá',
+                'created_time': '16:00',
+                'summary': '2x Trà sữa truyền thống (Size M)',
+            }],
+        )
+        self.assertEqual(cursor.execute.call_count, 2)
+
+    @patch('controllers.login.login.auth_decorators.get_current_account')
+    @patch(
+        'controllers.Order.order_controller.list_ready_orders_today',
+        return_value=[],
+    )
+    def test_order_notification_endpoint_returns_ready_orders(
+        self,
+        ready_orders_mock,
+        get_current_account_mock,
+    ):
+        from django.test import RequestFactory
+        from controllers.Order.order_controller import (
+            order_ready_notifications_api,
+        )
+
+        get_current_account_mock.return_value = {
+            'user_id': 1,
+            'staff_id': 2,
+            'role_id': 3,
+            'role_name': 'Order',
+            'full_name': 'Order Staff',
+        }
+        request = RequestFactory().get(
+            '/order/api/ready-orders/',
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        request.session = SimpleNamespace(
+            get=lambda key, default=None: {
+                'user_id': 1,
+                'role_id': 3,
+            }.get(key, default),
+            set_expiry=MagicMock(),
+        )
+
+        response = order_ready_notifications_api(request)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            json.loads(response.content),
+            {'ok': True, 'ready_orders': [], 'count': 0},
+        )
+        ready_orders_mock.assert_called_once()
 
 
 class CashierFormTests(SimpleTestCase):

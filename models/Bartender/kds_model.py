@@ -33,7 +33,7 @@ def get_kds_orders(state='all'):
     if state in ORDER_STATE_FILTERS:
         sql += ' AND o.order_status = %s'
         params.append(ORDER_STATE_FILTERS[state])
-    sql += ' ORDER BY o.created_at ASC, o.order_id ASC, od.order_detail_id ASC, odt.id ASC'
+    sql += ' ORDER BY o.created_at DESC, o.order_id DESC, od.order_detail_id ASC, odt.id ASC'
 
     orders_by_id = {}
     with connection.cursor() as cursor:
